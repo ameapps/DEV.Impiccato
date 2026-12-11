@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Impiccato 1.0.6</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      padding: 12px 14px;
+      border-radius: var(--radius);
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .nav-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-select {
+      width: auto;
+      padding: 7px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--card-light);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      background: var(--card-light);
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .icon-btn.active {
+      background: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      padding: 18px;
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+
+    p.sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hint-small {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--card-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrapper input {
+      padding-right: 48px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
+
+    .toggle-eye {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    /* Opzioni Checkbox */
+    .options-box {
+      background: var(--bg);
+      padding: 12px 14px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid var(--card-light);
+    }
+
+    .option-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checkbox-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .checkbox-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .checkbox-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .sub-option-row {
+      margin-left: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+    }
+
+    .sub-option-row label {
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .sub-option-row select {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #064e3b;
+    }
+
+    .btn-secondary {
+      background: var(--card-light);
+      color: var(--text);
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #451a03;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .vs-box {
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .swap-btn {
+      align-self: center;
+      background: var(--card-light);
+      color: var(--text);
+      border: none;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .user-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--bg);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--card-light);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .chip.pressing {
+      transform: scale(0.94);
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+
+    /* Area di Gioco */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: var(--bg);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .hangman-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    svg#hangman-svg {
+      width: 165px;
+      height: 165px;
+    }
+
+    .hm-part {
+      stroke: var(--text);
+      stroke-width: 4;
+      stroke-linecap: round;
+      fill: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .hm-part.visible {
+      opacity: 1;
+    }
+
+    .hm-part.danger-part.visible {
+      stroke: var(--danger);
+    }
+
+    .word-display {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 6px 0;
+      min-height: 44px;
+    }
+
+    .word-group {
+      display: flex;
+      gap: 5px;
+      margin: 0 6px;
+    }
+
+    .letter-slot {
+      width: 28px;
+      height: 38px;
+      border-bottom: 3px solid var(--primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .letter-slot.revealed-hint {
+      color: var(--warning);
+      border-color: var(--warning);
+    }
+
+    .letter-slot.revealed-lose {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* Tentativo Parola Intera */
+    .full-guess-box {
+      display: flex;
+      gap: 8px;
+      background: var(--bg);
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--card-light);
+    }
+
+    .full-guess-box input {
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .full-guess-box .btn {
+      width: auto;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    /* Tastiera QWERTY */
+    .keyboard-qwerty {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .key {
+      flex: 1;
+      max-width: 44px;
+      min-width: 0;
+      background: var(--card-light);
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 12px 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .key.correct {
+      background: var(--success);
+      color: #064e3b;
+      opacity: 1;
+    }
+
+    .key.wrong {
+      background: var(--danger);
+      color: white;
+      opacity: 0.45;
+    }
+
+    /* Risultato */
+    .result-banner {
+      text-align: center;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    .win-text { color: var(--success); }
+    .lose-text { color: var(--danger); }
+
+    /* Statistiche & Storico */
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .stats-table th, .stats-table td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--card-light);
+    }
+
+    .stats-table th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <h1 id="app-title">🪢 Impiccato</h1>
+    <div class="nav-btns">
+      <select id="lang-select" class="lang-select" onchange="changeLanguage(this.value)" aria-label="Language">
+        <option value="it">🇮🇹 IT</option>
+        <option value="en">🇬🇧 EN</option>
+        <option value="el">🇬🇷 EL</option>
+      </select>
+      <button id="nav-play" class="icon-btn active" onclick="showView('setup')">Gioca</button>
+      <button id="nav-stats" class="icon-btn" onclick="showView('stats')">Classifica</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: REGISTRAZIONE PRIMO AVVIO / GESTIONE UTENTI -->
+  <section id="view-users" class="card hidden">
+    <h2 id="users-title">Crea i giocatori</h2>
+    <p class="sub" id="users-desc">Inserisci almeno 2 giocatori per iniziare a sfidarvi. Verranno salvati sul dispositivo.</p>
+    
+    <div class="row">
+      <input type="text" id="new-user-name" placeholder="Nome giocatore (es. Stefano)" maxlength="20">
+      <button class="btn btn-primary" style="width: auto; padding: 12px 18px;" onclick="addUser()">+</button>
+    </div>
+
+    <div id="user-list-chips" class="user-chips"></div>
+    <p id="users-longpress-hint" class="hint-small hidden">Tieni premuto su un giocatore per eliminarlo.</p>
+
+    <button id="btn-users-done" class="btn btn-success hidden" onclick="finishUserSetup()">Continua al gioco →</button>
+  </section>
+
+  <!-- VIEW 2: SETUP PARTITA (SELEZIONE SFIDANTI + PAROLA + OPZIONI) -->
+  <section id="view-setup" class="card hidden">
+    <div class="row" style="justify-content: space-between;">
+      <h2 id="setup-title">Nuova Partita</h2>
+      <button id="btn-manage-users" class="icon-btn" onclick="openUserManager()">+ Giocatori</button>
+    </div>
+
+    <div class="vs-box">
+      <div class="form-group">
+        <label id="lbl-setter-role">✍️ Chi sceglie la parola:</label>
+        <select id="select-setter" onchange="syncPlayers('setter')"></select>
+      </div>
+
+      <button id="btn-swap" class="swap-btn" onclick="swapPlayers()">⇅ Inverti ruoli</button>
+
+      <div class="form-group">
+        <label id="lbl-guesser-role">🕵️ Chi deve indovinare:</label>
+        <select id="select-guesser" onchange="syncPlayers('guesser')"></select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label id="lbl-secret-word" for="secret-word">Parola segreta (non farla vedere!):</label>
+      <div class="password-wrapper">
+        <input type="password" id="secret-word" placeholder="Scrivi la parola..." autocomplete="off">
+        <button type="button" class="toggle-eye" id="toggle-word-btn" onclick="toggleWordVisibility()">👁️</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label id="lbl-max-attempts" for="max-attempts">Numero massimo di errori consentiti:</label>
+      <select id="max-attempts">
+        <option value="4" data-key="att4">4 tentativi (Difficile)</option>
+        <option value="5" data-key="att5">5 tentativi</option>
+        <option value="6" data-key="att6" selected>6 tentativi (Classico)</option>
+        <option value="7" data-key="att7">7 tentativi</option>
+        <option value="8" data-key="att8">8 tentativi</option>
+        <option value="9" data-key="att9">9 tentativi</option>
+        <option value="10" data-key="att10">10 tentativi (Facile)</option>
+      </select>
+    </div>
+
+    <!-- OPZIONI CON CHECKBOX -->
+    <div class="options-box">
+      <!-- Opzione 1: Lunghezza fissa (disattivata per default) -->
+      <div class="option-item">
+        <label class="checkbox-row" for="opt-fixed-length">
+          <input type="checkbox" id="opt-fixed-length" onchange="toggleFixedLengthOption()">
+          <span class="checkbox-text">
+            <span class="checkbox-title" id="opt0-title">Lunghezza fissa della parola</span>
+            <span class="checkbox-desc" id="opt0-desc">Impone un numero esatto di lettere per la parola segreta (senza spazi).</span>
+          </span>
+        </label>
+        <div id="fixed-length-config" class="sub-option-row hidden">
+          <label id="lbl-fixed-length" for="fixed-length-value">Numero esatto di lettere:</label>
+          <select id="fixed-length-value" onchange="updateSecretWordConstraints()">
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6" selected>6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+            <option value="13">13</option>
+            <option value="14">14</option>
+            <option value="15">15</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Opzione 2: Mostra prima e ultima lettera -->
+      <div class="option-item">
+        <label class="checkbox-row" for="opt-show-edges">
+          <input type="checkbox" id="opt-show-edges">
+          <span class="checkbox-text">
+            <span class="checkbox-title" id="opt1-title">Mostra prima e ultima lettera</span>
+            <span class="checkbox-desc" id="opt1-desc">Rivela subito le lettere iniziali e finali delle parole (min. 3 lettere).</span>
+          </span>
+        </label>
+      </div>
+
+      <!-- Opzione 3: Permetti tentativo intera parola -->
+      <div class="option-item">
+        <label class="checkbox-row" for="opt-allow-full-guess">
+          <input type="checkbox" id="opt-allow-full-guess" checked>
+          <span class="checkbox-text">
+            <span class="checkbox-title" id="opt2-title">Permetti di tentare l'intera parola</span>
+            <span class="checkbox-desc" id="opt2-desc">Chi indovina può rischiare la soluzione completa in un colpo solo (se sbaglia, +1 errore).</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <button id="btn-start-game" class="btn btn-primary" onclick="startGame()">OK, Nascondi e Inizia</button>
+  </section>
+
+  <!-- VIEW 3: PARTITA IN CORSO -->
+  <section id="view-game" class="card hidden">
+    <div class="game-header">
+      <span><span id="lbl-turn">Tocca a:</span> <strong id="lbl-guesser" style="color: var(--primary);"></strong></span>
+      <span class="badge"><span id="lbl-errors-text">Errori:</span> <span id="lbl-errors">0</span> / <span id="lbl-max">6</span></span>
+    </div>
+
+    <div class="hangman-box">
+      <svg id="hangman-svg" viewBox="0 0 160 160">
+        <!-- 0: Base -->
+        <line id="part-0" class="hm-part" x1="15" y1="145" x2="95" y2="145" />
+        <!-- 1: Palo verticale -->
+        <line id="part-1" class="hm-part" x1="40" y1="145" x2="40" y2="20" />
+        <!-- 2: Trave orizzontale -->
+        <line id="part-2" class="hm-part" x1="40" y1="20" x2="110" y2="20" />
+        <!-- 3: Corda -->
+        <line id="part-3" class="hm-part" x1="110" y1="20" x2="110" y2="40" />
+        <!-- 4: Testa -->
+        <circle id="part-4" class="hm-part danger-part" cx="110" cy="54" r="14" />
+        <!-- 5: Busto -->
+        <line id="part-5" class="hm-part danger-part" x1="110" y1="68" x2="110" y2="106" />
+        <!-- 6: Braccio sinistro -->
+        <line id="part-6" class="hm-part danger-part" x1="110" y1="78" x2="88" y2="96" />
+        <!-- 7: Braccio destro -->
+        <line id="part-7" class="hm-part danger-part" x1="110" y1="78" x2="132" y2="96" />
+        <!-- 8: Gamba sinistra -->
+        <line id="part-8" class="hm-part danger-part" x1="110" y1="106" x2="92" y2="134" />
+        <!-- 9: Gamba destra -->
+        <line id="part-9" class="hm-part danger-part" x1="110" y1="106" x2="128" y2="134" />
+      </svg>
+    </div>
+
+    <div id="word-display" class="word-display"></div>
+
+    <!-- Riquadro tentativo soluzione completa -->
+    <div id="full-guess-container" class="full-guess-box hidden">
+      <input type="text" id="full-guess-input" placeholder="Scrivi tutta la parola..." autocomplete="off">
+      <button id="btn-try-full" class="btn btn-warning" onclick="handleFullWordGuess()">Rischia</button>
+    </div>
+
+    <div id="result-area" class="result-banner hidden">
+      <div id="result-title" class="result-title"></div>
+      <p id="result-subtitle" class="sub"></p>
+      <button id="btn-next-round" class="btn btn-primary" onclick="prepareNextRound()">Gioca ancora (Inverti ruoli)</button>
+    </div>
+
+    <div id="keyboard" class="keyboard-qwerty"></div>
+  </section>
+
+  <!-- VIEW 4: STATISTICHE E STORICO -->
+  <section id="view-stats" class="card hidden">
+    <h2 id="stats-title">Classifica Giocatori</h2>
+    <table class="stats-table">
+      <thead>
+        <tr>
+          <th id="th-player">Giocatore</th>
+          <th id="th-wins">Vinte</th>
+          <th id="th-losses">Perse</th>
+          <th id="th-winrate">% Win</th>
+        </tr>
+      </thead>
+      <tbody id="stats-tbody"></tbody>
+    </table>
+
+    <h2 id="history-title" style="margin-top: 8px;">Ultime Partite</h2>
+    <div id="history-list" class="history-list"></div>
+
+    <button id="btn-clear-history" class="btn btn-danger" style="margin-top: 8px;" onclick="clearHistory()">Azzera storico partite</button>
+  </section>
+</div>
+
+<script>
+  const STORAGE_USERS_KEY = 'impiccato_users_v1';
+  const STORAGE_HISTORY_KEY = 'impiccato_history_v1';
+  const STORAGE_LANG_KEY = 'impiccato_lang_v1';
+  const TOTAL_SVG_PARTS = 10;
+  const LONG_PRESS_MS = 600;
+
+  // Tastiere QWERTY per lingua
+  const KEYBOARDS = {
+    it: [
+      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+      ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+    ],
+    en: [
+      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+      ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+    ],
+    el: [
+      ['Ε', 'Ρ', 'Τ', 'Υ', 'Θ', 'Ι', 'Ο', 'Π'],
+      ['Α', 'Σ', 'Δ', 'Φ', 'Γ', 'Η', 'Ξ', 'Κ', 'Λ'],
+      ['Ζ', 'Χ', 'Ψ', 'Ω', 'Β', 'Ν', 'Μ']
+    ]
+  };
+
+  // Dizionario traduzioni UI e messaggi
+  const I18N = {
+    it: {
+      appTitle: '🪢 Impiccato',
+      navPlay: 'Gioca',
+      navStats: 'Classifica',
+      usersTitleFirst: 'Benvenuti! Create i giocatori',
+      usersTitleManage: 'Gestione Giocatori',
+      usersDesc: 'Inserisci almeno 2 giocatori per iniziare a sfidarvi. Verranno salvati sul dispositivo.',
+      usersLongPressHint: 'Tieni premuto su un giocatore per eliminarlo.',
+      confirmDeleteUser: (name) => `Vuoi eliminare il giocatore "${name}"?`,
+      newUserPlaceholder: 'Nome giocatore (es. Jack)',
+      btnUsersDone: 'Continua al gioco →',
+      duplicateUser: 'Questo nome esiste già!',
+      setupTitle: 'Nuova Partita',
+      btnManageUsers: '+ Giocatori',
+      lblSetterRole: '✍️ Chi sceglie la parola:',
+      btnSwap: '⇅ Inverti ruoli',
+      lblGuesserRole: '🕵️ Chi deve indovinare:',
+      lblSecretWord: 'Parola segreta (non farla vedere!):',
+      secretWordPlaceholder: 'Scrivi la parola...',
+      secretWordFixedPlaceholder: (len) => `Scrivi una parola di ${len} lettere...`,
+      lblMaxAttempts: 'Numero massimo di errori consentiti:',
+      att4: '4 tentativi (Difficile)',
+      att5: '5 tentativi',
+      att6: '6 tentativi (Classico)',
+      att7: '7 tentativi',
+      att8: '8 tentativi',
+      att9: '9 tentativi',
+      att10: '10 tentativi (Facile)',
+      opt0Title: 'Lunghezza fissa della parola',
+      opt0Desc: 'Impone un numero esatto di lettere per la parola segreta (senza spazi).',
+      lblFixedLength: 'Numero esatto di lettere:',
+      opt1Title: 'Mostra prima e ultima lettera',
+      opt1Desc: 'Rivela subito le lettere iniziali e finali delle parole (min. 3 lettere).',
+      opt2Title: 'Permetti di tentare l\'intera parola',
+      opt2Desc: 'Chi indovina può rischiare la soluzione completa in un colpo solo (se sbaglia, +1 errore).',
+      btnStartGame: 'OK, Nascondi e Inizia',
+      invalidWord: 'Inserisci una parola valida di almeno 2 lettere nella lingua selezionata!',
+      invalidFixedLengthWord: (len) => `Con l'opzione attiva devi inserire una parola singola di esattamente ${len} lettere (senza spazi)!`,
+      lblTurn: 'Tocca a:',
+      lblErrorsText: 'Errori:',
+      fullGuessPlaceholder: 'Scrivi tutta la parola...',
+      btnTryFull: 'Rischia',
+      btnNextRound: 'Gioca ancora (Inverti ruoli)',
+      winTitle: (name) => `🎉 Vince ${name}!`,
+      winSub: (err, max) => `Parola indovinata con ${err} errori su ${max}.`,
+      loseTitle: (name) => `💀 Vince ${name}!`,
+      loseSub: (guesser, word) => `${guesser} ha esaurito i tentativi. La parola era "${word}".`,
+      statsTitle: 'Classifica Giocatori',
+      thPlayer: 'Giocatore',
+      thWins: 'Vinte',
+      thLosses: 'Perse',
+      thWinrate: '% Win',
+      historyTitle: 'Ultime Partite',
+      noHistory: 'Nessuna partita registrata finora.',
+      historyMeta: (date, err, max, guesser) => `${date} • Errori: ${err}/${max} (Indovinava: ${guesser})`,
+      btnClearHistory: 'Azzera storico partite',
+      confirmClearHistory: 'Vuoi davvero cancellare tutto lo storico delle partite? I nomi dei giocatori resteranno salvati.'
+    },
+    en: {
+      appTitle: '🪢 Hangman',
+      navPlay: 'Play',
+      navStats: 'Leaderboard',
+      usersTitleFirst: 'Welcome! Create players',
+      usersTitleManage: 'Manage Players',
+      usersDesc: 'Add at least 2 players to start challenging each other. Saved locally on this device.',
+      usersLongPressHint: 'Long press on a player card to delete it.',
+      confirmDeleteUser: (name) => `Do you want to delete player "${name}"?`,
+      newUserPlaceholder: 'Player name (e.g. Alex)',
+      btnUsersDone: 'Continue to game →',
+      duplicateUser: 'This name already exists!',
+      setupTitle: 'New Match',
+      btnManageUsers: '+ Players',
+      lblSetterRole: '✍️ Word chooser:',
+      btnSwap: '⇅ Swap roles',
+      lblGuesserRole: '🕵️ Word guesser:',
+      lblSecretWord: 'Secret word (keep it hidden!):',
+      secretWordPlaceholder: 'Type the secret word...',
+      secretWordFixedPlaceholder: (len) => `Type a ${len}-letter word...`,
+      lblMaxAttempts: 'Maximum allowed mistakes:',
+      att4: '4 attempts (Hard)',
+      att5: '5 attempts',
+      att6: '6 attempts (Classic)',
+      att7: '7 attempts',
+      att8: '8 attempts',
+      att9: '9 attempts',
+      att10: '10 attempts (Easy)',
+      opt0Title: 'Fixed word length',
+      opt0Desc: 'Requires the secret word to have an exact number of letters (no spaces).',
+      lblFixedLength: 'Exact number of letters:',
+      opt1Title: 'Show first and last letter',
+      opt1Desc: 'Reveals the first and last letters of words (min. 3 letters) right away.',
+      opt2Title: 'Allow full-word guess',
+      opt2Desc: 'The guesser can risk solving the whole word at once (wrong guess costs 1 mistake).',
+      btnStartGame: 'OK, Hide & Start',
+      invalidWord: 'Please enter a valid word of at least 2 letters in the selected language!',
+      invalidFixedLengthWord: (len) => `With fixed length enabled, you must enter a single word of exactly ${len} letters (no spaces)!`,
+      lblTurn: 'Turn:',
+      lblErrorsText: 'Mistakes:',
+      fullGuessPlaceholder: 'Type the full word...',
+      btnTryFull: 'Solve',
+      btnNextRound: 'Play again (Swap roles)',
+      winTitle: (name) => `🎉 ${name} wins!`,
+      winSub: (err, max) => `Word guessed with ${err} mistakes out of ${max}.`,
+      loseTitle: (name) => `💀 ${name} wins!`,
+      loseSub: (guesser, word) => `${guesser} ran out of attempts. The word was "${word}".`,
+      statsTitle: 'Player Leaderboard',
+      thPlayer: 'Player',
+      thWins: 'Won',
+      thLosses: 'Lost',
+      thWinrate: '% Win',
+      historyTitle: 'Recent Matches',
+      noHistory: 'No matches recorded yet.',
+      historyMeta: (date, err, max, guesser) => `${date} • Mistakes: ${err}/${max} (Guesser: ${guesser})`,
+      btnClearHistory: 'Reset match history',
+      confirmClearHistory: 'Are you sure you want to delete all match history? Player names will remain saved.'
+    },
+    el: {
+      appTitle: '🪢 Κρεμάλα',
+      navPlay: 'Παιχνίδι',
+      navStats: 'Κατάταξη',
+      usersTitleFirst: 'Καλώς ήρθατε! Δημιουργήστε παίκτες',
+      usersTitleManage: 'Διαχείριση Παικτών',
+      usersDesc: 'Προσθέστε τουλάχιστον 2 παίκτες για να ξεκινήσετε. Αποθηκεύονται στη συσκευή.',
+      usersLongPressHint: 'Κρατήστε πατημένο έναν παίκτη για διαγραφή.',
+      confirmDeleteUser: (name) => `Θέλετε να διαγράψετε τον παίκτη "${name}";`,
+      newUserPlaceholder: 'Όνομα παίκτη (π.χ. Ελπίδα)',
+      btnUsersDone: 'Συνέχεια στο παιχνίδι →',
+      duplicateUser: 'Αυτό το όνομα υπάρχει ήδη!',
+      setupTitle: 'Νέος Γύρος',
+      btnManageUsers: '+ Παίκτες',
+      lblSetterRole: '✍️ Ποιος διαλέγει τη λέξη:',
+      btnSwap: '⇅ Αλλαγή ρόλων',
+      lblGuesserRole: '🕵️ Ποιος μαντεύει:',
+      lblSecretWord: 'Μυστική λέξη (μην τη δείξεις!):',
+      secretWordPlaceholder: 'Γράψε τη λέξη...',
+      secretWordFixedPlaceholder: (len) => `Γράψε λέξη ${len} γραμμάτων...`,
+      lblMaxAttempts: 'Μέγιστος αριθμός λαθών:',
+      att4: '4 προσπάθειες (Δύσκολο)',
+      att5: '5 προσπάθειες',
+      att6: '6 προσπάθειες (Κλασικό)',
+      att7: '7 προσπάθειες',
+      att8: '8 προσπάθειες',
+      att9: '9 προσπάθειες',
+      att10: '10 προσπάθειες (Εύκολο)',
+      opt0Title: 'Σταθερό μήκος λέξης',
+      opt0Desc: 'Απαιτεί η μυστική λέξη να έχει ακριβώς συγκεκριμένο αριθμό γραμμάτων (χωρίς κενά).',
+      lblFixedLength: 'Ακριβής αριθμός γραμμάτων:',
+      opt1Title: 'Εμφάνιση πρώτου και τελευταίου γράμματος',
+      opt1Desc: 'Αποκαλύπτει αμέσως το πρώτο και το τελευταίο γράμμα των λέξεων (τουλ. 3 γράμματα).',
+      opt2Title: 'Πρόβλεψη ολόκληρης της λέξης',
+      opt2Desc: 'Ο παίκτης μπορεί να ρισκάρει όλη τη λέξη με τη μία (αν κάνει λάθος, +1 σφάλμα).',
+      btnStartGame: 'OK, Απόκρυψη & Έναρξη',
+      invalidWord: 'Εισάγετε μια έγκυρη λέξη τουλάχιστον 2 γραμμάτων στην επιλεγμένη γλώσσα!',
+      invalidFixedLengthWord: (len) => `Με ενεργή αυτή την επιλογή, πρέπει να εισάγετε μία λέξη ακριβώς ${len} γραμμάτων (χωρίς κενά)!`,
+      lblTurn: 'Σειρά:',
+      lblErrorsText: 'Λάθη:',
+      fullGuessPlaceholder: 'Γράψε όλη τη λέξη...',
+      btnTryFull: 'Λύση',
+      btnNextRound: 'Ξανά (Αλλαγή ρόλων)',
+      winTitle: (name) => `🎉 Νικάει ο/η ${name}!`,
+      winSub: (err, max) => `Η λέξη βρέθηκε με ${err} λάθη από ${max}.`,
+      loseTitle: (name) => `💀 Νικάει ο/η ${name}!`,
+      loseSub: (guesser, word) => `Ο/Η ${guesser} εξάντλησε τις προσπάθειες. Η λέξη ήταν "${word}".`,
+      statsTitle: 'Κατάταξη Παικτών',
+      thPlayer: 'Παίκτης',
+      thWins: 'Νίκες',
+      thLosses: 'Ήττες',
+      thWinrate: '% Νικών',
+      historyTitle: 'Τελευταία Παιχνίδια',
+      noHistory: 'Δεν υπάρχουν καταγεγραμμένα παιχνίδια ακόμα.',
+      historyMeta: (date, err, max, guesser) => `${date} • Λάθη: ${err}/${max} (Μάντευε: ${guesser})`,
+      btnClearHistory: 'Διαγραφή ιστορικού',
+      confirmClearHistory: 'Θέλετε σίγουρα να διαγράψετε όλο το ιστορικό; Τα ονόματα των παικτών θα παραμείνουν.'
+    }
+  };
+
+  let currentLang = 'it';
+  let users = [];
+  let history = [];
+  let isFirstUserSetup = false;
+
+  // Stato partita corrente
+  let gameState = {
+    setter: '',
+    guesser: '',
+    secretWord: '',
+    maxAttempts: 6,
+    errors: 0,
+    guessedLetters: new Set(),
+    hintIndicesByWord: [],
+    allowFullGuess: true,
+    isOver: false,
+    guesserWon: false
+  };
+
+  // --- INIZIALIZZAZIONE ---
+  function init() {
+    users = JSON.parse(localStorage.getItem(STORAGE_USERS_KEY)) || [];
+    history = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || [];
+    const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
+    if (savedLang && I18N[savedLang]) {
+      currentLang = savedLang;
+    }
+
+    document.getElementById('lang-select').value = currentLang;
+    toggleFixedLengthOption();
+    applyTranslations();
+
+    document.addEventListener('keydown', handlePhysicalKeydown);
+
+    if (users.length < 2) {
+      openUserManager(true);
+    } else {
+      populatePlayerSelects();
+      showView('setup');
+    }
+  }
+
+  function changeLanguage(lang) {
+    if (!I18N[lang]) return;
+    currentLang = lang;
+    localStorage.setItem(STORAGE_LANG_KEY, lang);
+    applyTranslations();
+
+    if (!document.getElementById('view-stats').classList.contains('hidden')) {
+      renderStats();
+    }
+    if (!document.getElementById('view-game').classList.contains('hidden')) {
+      renderKeyboard();
+      gameState.guessedLetters.forEach(letter => {
+        const btn = document.getElementById(`key-${letter}`);
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add(gameState.secretWord.includes(letter) ? 'correct' : 'wrong');
+        }
+      });
+      if (gameState.isOver) {
+        document.querySelectorAll('.key').forEach(k => k.disabled = true);
+        updateResultBannerText();
+      }
+    }
+  }
+
+  function toggleFixedLengthOption() {
+    const isChecked = document.getElementById('opt-fixed-length').checked;
+    document.getElementById('fixed-length-config').classList.toggle('hidden', !isChecked);
+    updateSecretWordConstraints();
+  }
+
+  function updateSecretWordConstraints() {
+    const t = I18N[currentLang];
+    const isFixed = document.getElementById('opt-fixed-length').checked;
+    const targetLen = parseInt(document.getElementById('fixed-length-value').value, 10);
+    const secretInput = document.getElementById('secret-word');
+
+    if (isFixed) {
+      secretInput.maxLength = targetLen;
+      secretInput.placeholder = t.secretWordFixedPlaceholder(targetLen);
+    } else {
+      secretInput.removeAttribute('maxlength');
+      secretInput.placeholder = t.secretWordPlaceholder;
+    }
+  }
+
+  function applyTranslations() {
+    const t = I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    document.title = t.appTitle.replace(/^[^\s]+\s/, '');
+
+    document.getElementById('app-title').textContent = t.appTitle;
+    document.getElementById('nav-play').textContent = t.navPlay;
+    document.getElementById('nav-stats').textContent = t.navStats;
+
+    document.getElementById('users-title').textContent = isFirstUserSetup ? t.usersTitleFirst : t.usersTitleManage;
+    document.getElementById('users-desc').textContent = t.usersDesc;
+    document.getElementById('users-longpress-hint').textContent = t.usersLongPressHint;
+    document.getElementById('new-user-name').placeholder = t.newUserPlaceholder;
+    document.getElementById('btn-users-done').textContent = t.btnUsersDone;
+
+    document.getElementById('setup-title').textContent = t.setupTitle;
+    document.getElementById('btn-manage-users').textContent = t.btnManageUsers;
+    document.getElementById('lbl-setter-role').textContent = t.lblSetterRole;
+    document.getElementById('btn-swap').textContent = t.btnSwap;
+    document.getElementById('lbl-guesser-role').textContent = t.lblGuesserRole;
+    document.getElementById('lbl-secret-word').textContent = t.lblSecretWord;
+    updateSecretWordConstraints();
+    document.getElementById('lbl-max-attempts').textContent = t.lblMaxAttempts;
+
+    const attemptsSelect = document.getElementById('max-attempts');
+    Array.from(attemptsSelect.options).forEach(opt => {
+      const key = opt.getAttribute('data-key');
+      if (key && t[key]) opt.textContent = t[key];
+    });
+
+    document.getElementById('opt0-title').textContent = t.opt0Title;
+    document.getElementById('opt0-desc').textContent = t.opt0Desc;
+    document.getElementById('lbl-fixed-length').textContent = t.lblFixedLength;
+    document.getElementById('opt1-title').textContent = t.opt1Title;
+    document.getElementById('opt1-desc').textContent = t.opt1Desc;
+    document.getElementById('opt2-title').textContent = t.opt2Title;
+    document.getElementById('opt2-desc').textContent = t.opt2Desc;
+    document.getElementById('btn-start-game').textContent = t.btnStartGame;
+
+    document.getElementById('lbl-turn').textContent = t.lblTurn;
+    document.getElementById('lbl-errors-text').textContent = t.lblErrorsText;
+    document.getElementById('full-guess-input').placeholder = t.fullGuessPlaceholder;
+    document.getElementById('btn-try-full').textContent = t.btnTryFull;
+    document.getElementById('btn-next-round').textContent = t.btnNextRound;
+
+    document.getElementById('stats-title').textContent = t.statsTitle;
+    document.getElementById('th-player').textContent = t.thPlayer;
+    document.getElementById('th-wins').textContent = t.thWins;
+    document.getElementById('th-losses').textContent = t.thLosses;
+    document.getElementById('th-winrate').textContent = t.thWinrate;
+    document.getElementById('history-title').textContent = t.historyTitle;
+    document.getElementById('btn-clear-history').textContent = t.btnClearHistory;
+  }
+
+  function showView(viewName) {
+    if (viewName === 'setup') {
+      if (users.length < 2) {
+        openUserManager(true);
+        return;
+      }
+      populatePlayerSelects();
+    }
+
+    ['users', 'setup', 'game', 'stats'].forEach(v => {
+      document.getElementById(`view-${v}`).classList.add('hidden');
+    });
+    document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+    document.getElementById('nav-play').classList.toggle('active', viewName === 'setup' || viewName === 'game');
+    document.getElementById('nav-stats').classList.toggle('active', viewName === 'stats');
+
+    if (viewName === 'stats') {
+      renderStats();
+    }
+  }
+
+  // --- GESTIONE UTENTI & LONG PRESS ---
+  function openUserManager(isFirstRun = false) {
+    isFirstUserSetup = isFirstRun;
+    renderUserChips();
+    applyTranslations();
+    updateUserManagerButtons();
+    showView('users');
+  }
+
+  function updateUserManagerButtons() {
+    document.getElementById('btn-users-done').classList.toggle('hidden', users.length < 2);
+    document.getElementById('users-longpress-hint').classList.toggle('hidden', users.length === 0);
+  }
+
+  function addUser() {
+    const input = document.getElementById('new-user-name');
+    const name = input.value.trim();
+    if (!name) return;
+
+    if (users.some(u => u.toLowerCase() === name.toLowerCase())) {
+      alert(I18N[currentLang].duplicateUser);
+      return;
+    }
+
+    users.push(name);
+    localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+    input.value = '';
+    renderUserChips();
+    populatePlayerSelects();
+    updateUserManagerButtons();
+  }
+
+  function deleteUser(index) {
+    const targetName = users[index];
+    if (!targetName) return;
+
+    if (confirm(I18N[currentLang].confirmDeleteUser(targetName))) {
+      users.splice(index, 1);
+      localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+      renderUserChips();
+      populatePlayerSelects();
+      updateUserManagerButtons();
+    }
+  }
+
+  function attachLongPress(element, onLongPress) {
+    let timer = null;
+
+    const start = (e) => {
+      if (e.type === 'mousedown' && e.button !== 0) return;
+      element.classList.add('pressing');
+      timer = setTimeout(() => {
+        timer = null;
+        element.classList.remove('pressing');
+        if (navigator.vibrate) navigator.vibrate(40);
+        onLongPress();
+      }, LONG_PRESS_MS);
+    };
+
+    const cancel = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      element.classList.remove('pressing');
+    };
+
+    element.addEventListener('touchstart', start, { passive: true });
+    element.addEventListener('touchend', cancel);
+    element.addEventListener('touchmove', cancel);
+    element.addEventListener('touchcancel', cancel);
+
+    element.addEventListener('mousedown', start);
+    element.addEventListener('mouseup', cancel);
+    element.addEventListener('mouseleave', cancel);
+    element.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function renderUserChips() {
+    const container = document.getElementById('user-list-chips');
+    container.innerHTML = '';
+
+    users.forEach((userName, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = `👤 ${userName}`;
+      attachLongPress(chip, () => deleteUser(idx));
+      container.appendChild(chip);
+    });
+  }
+
+  function finishUserSetup() {
+    if (users.length < 2) return;
+    showView('setup');
+  }
+
+  function populatePlayerSelects() {
+    const setterSel = document.getElementById('select-setter');
+    const guesserSel = document.getElementById('select-guesser');
+    const prevSetter = setterSel.value;
+    const prevGuesser = guesserSel.value;
+
+    const optionsHtml = users.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+    setterSel.innerHTML = optionsHtml;
+    guesserSel.innerHTML = optionsHtml;
+
+    if (users.length === 0) return;
+
+    if (prevSetter && users.includes(prevSetter)) {
+      setterSel.value = prevSetter;
+    } else {
+      setterSel.selectedIndex = 0;
+    }
+
+    if (prevGuesser && users.includes(prevGuesser) && prevGuesser !== setterSel.value) {
+      guesserSel.value = prevGuesser;
+    } else if (users.length > 1) {
+      guesserSel.selectedIndex = setterSel.selectedIndex === 0 ? 1 : 0;
+    }
+  }
+
+  function syncPlayers(changedRole) {
+    const setterSel = document.getElementById('select-setter');
+    const guesserSel = document.getElementById('select-guesser');
+
+    if (setterSel.value === guesserSel.value) {
+      const otherUser = users.find(u => u !== setterSel.value);
+      if (otherUser) {
+        if (changedRole === 'setter') {
+          guesserSel.value = otherUser;
+        } else {
+          setterSel.value = otherUser;
+        }
+      }
+    }
+  }
+
+  function swapPlayers() {
+    const setterSel = document.getElementById('select-setter');
+    const guesserSel = document.getElementById('select-guesser');
+    const temp = setterSel.value;
+    setterSel.value = guesserSel.value;
+    guesserSel.value = temp;
+  }
+
+  // --- SETUP PARTITA ---
+  function toggleWordVisibility() {
+    const input = document.getElementById('secret-word');
+    const btn = document.getElementById('toggle-word-btn');
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁️';
+    }
+  }
+
+  function normalizeWord(raw) {
+    let cleaned = raw
+      .trim()
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    if (currentLang === 'el') {
+      cleaned = cleaned
+        .replace(/ς/g, 'Σ')
+        .replace(/[^Α-Ω\s]/g, '');
+    } else {
+      cleaned = cleaned.replace(/[^A-Z\s]/g, '');
+    }
+
+    return cleaned.replace(/\s+/g, ' ').trim();
+  }
+
+  function startGame() {
+    const t = I18N[currentLang];
+    const setter = document.getElementById('select-setter').value;
+    const guesser = document.getElementById('select-guesser').value;
+    const rawWord = document.getElementById('secret-word').value;
+    const maxAttempts = parseInt(document.getElementById('max-attempts').value, 10);
+    const isFixedLength = document.getElementById('opt-fixed-length').checked;
+    const targetLength = parseInt(document.getElementById('fixed-length-value').value, 10);
+    const showEdges = document.getElementById('opt-show-edges').checked;
+    const allowFullGuess = document.getElementById('opt-allow-full-guess').checked;
+
+    const cleanWord = normalizeWord(rawWord);
+
+    if (isFixedLength) {
+      if (cleanWord.includes(' ') || cleanWord.length !== targetLength) {
+        alert(t.invalidFixedLengthWord(targetLength));
+        return;
+      }
+    } else if (cleanWord.replace(/\s/g, '').length < 2) {
+      alert(t.invalidWord);
+      return;
+    }
+
+    const wordInput = document.getElementById('secret-word');
+    wordInput.value = '';
+    wordInput.type = 'password';
+    document.getElementById('toggle-word-btn').textContent = '👁️';
+
+    const words = cleanWord.split(' ');
+    const hintIndicesByWord = words.map(w => {
+      const set = new Set();
+      if (showEdges && w.length >= 3) {
+        set.add(0);
+        set.add(w.length - 1);
+      }
+      return set;
+    });
+
+    gameState = {
+      setter,
+      guesser,
+      secretWord: cleanWord,
+      maxAttempts,
+      errors: 0,
+      guessedLetters: new Set(),
+      hintIndicesByWord,
+      allowFullGuess,
+      isOver: false,
+      guesserWon: false
+    };
+
+    setupGameBoard();
+    showView('game');
+  }
+
+  // --- LOGICA DI GIOCO ---
+  function setupGameBoard() {
+    document.getElementById('lbl-guesser').textContent = gameState.guesser;
+    document.getElementById('lbl-errors').textContent = '0';
+    document.getElementById('lbl-max').textContent = gameState.maxAttempts;
+    document.getElementById('result-area').classList.add('hidden');
+
+    const fullGuessContainer = document.getElementById('full-guess-container');
+    const fullGuessInput = document.getElementById('full-guess-input');
+    fullGuessInput.value = '';
+    fullGuessContainer.classList.toggle('hidden', !gameState.allowFullGuess);
+
+    for (let i = 0; i < TOTAL_SVG_PARTS; i++) {
+      document.getElementById(`part-${i}`).classList.remove('visible');
+    }
+
+    renderWordSlots();
+    renderKeyboard();
+  }
+
+  function renderWordSlots(revealAll = false) {
+    const container = document.getElementById('word-display');
+    container.innerHTML = '';
+
+    const words = gameState.secretWord.split(' ');
+    words.forEach((word, wIdx) => {
+      const group = document.createElement('div');
+      group.className = 'word-group';
+      const hintSet = gameState.hintIndicesByWord[wIdx] || new Set();
+
+      for (let cIdx = 0; cIdx < word.length; cIdx++) {
+        const char = word[cIdx];
+        const slot = document.createElement('div');
+        slot.className = 'letter-slot';
+
+        const isGuessed = gameState.guessedLetters.has(char);
+        const isEdgeHint = hintSet.has(cIdx);
+
+        if (isGuessed) {
+          slot.textContent = char;
+        } else if (isEdgeHint) {
+          slot.textContent = char;
+          slot.classList.add('revealed-hint');
+        } else if (revealAll) {
+          slot.textContent = char;
+          slot.classList.add('revealed-lose');
+        }
+
+        group.appendChild(slot);
+      }
+      container.appendChild(group);
+    });
+  }
+
+  function renderKeyboard() {
+    const kb = document.getElementById('keyboard');
+    kb.innerHTML = '';
+    const rows = KEYBOARDS[currentLang] || KEYBOARDS.it;
+
+    rows.forEach(rowLetters => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'kb-row';
+
+      rowLetters.forEach(letter => {
+        const btn = document.createElement('button');
+        btn.className = 'key';
+        btn.textContent = letter;
+        btn.id = `key-${letter}`;
+        btn.onclick = () => handleGuess(letter);
+        rowDiv.appendChild(btn);
+      });
+
+      kb.appendChild(rowDiv);
+    });
+  }
+
+  function handlePhysicalKeydown(e) {
+    if (document.getElementById('view-game').classList.contains('hidden')) return;
+    if (gameState.isOver) return;
+
+    if (document.activeElement && document.activeElement.id === 'full-guess-input') {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleFullWordGuess();
+      }
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const normalized = normalizeWord(e.key);
+    if (normalized.length === 1) {
+      const rows = KEYBOARDS[currentLang] || KEYBOARDS.it;
+      const validLetters = rows.flat();
+      if (validLetters.includes(normalized)) {
+        e.preventDefault();
+        handleGuess(normalized);
+      }
+    }
+  }
+
+  function handleGuess(letter) {
+    if (gameState.isOver || gameState.guessedLetters.has(letter)) return;
+
+    gameState.guessedLetters.add(letter);
+    const btn = document.getElementById(`key-${letter}`);
+    if (btn) btn.disabled = true;
+
+    if (gameState.secretWord.includes(letter)) {
+      if (btn) btn.classList.add('correct');
+      renderWordSlots();
+      checkWinCondition();
+    } else {
+      if (btn) btn.classList.add('wrong');
+      registerMistake();
+    }
+  }
+
+  function handleFullWordGuess() {
+    if (gameState.isOver || !gameState.allowFullGuess) return;
+    const input = document.getElementById('full-guess-input');
+    const attempt = normalizeWord(input.value);
+    if (!attempt) return;
+
+    input.value = '';
+
+    if (attempt === gameState.secretWord) {
+      gameState.secretWord.replace(/\s/g, '').split('').forEach(l => gameState.guessedLetters.add(l));
+      renderWordSlots();
+      endGame(true);
+    } else {
+      registerMistake();
+    }
+  }
+
+  function registerMistake() {
+    gameState.errors++;
+    document.getElementById('lbl-errors').textContent = gameState.errors;
+    updateHangmanDrawing();
+    checkLoseCondition();
+  }
+
+  function updateHangmanDrawing() {
+    const ratio = gameState.errors / gameState.maxAttempts;
+    const partsToShow = Math.round(ratio * TOTAL_SVG_PARTS);
+
+    for (let i = 0; i < partsToShow; i++) {
+      const el = document.getElementById(`part-${i}`);
+      if (el) el.classList.add('visible');
+    }
+  }
+
+  function checkWinCondition() {
+    const words = gameState.secretWord.split(' ');
+    const won = words.every((word, wIdx) => {
+      const hintSet = gameState.hintIndicesByWord[wIdx] || new Set();
+      for (let cIdx = 0; cIdx < word.length; cIdx++) {
+        if (!hintSet.has(cIdx) && !gameState.guessedLetters.has(word[cIdx])) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    if (won) {
+      endGame(true);
+    }
+  }
+
+  function checkLoseCondition() {
+    if (gameState.errors >= gameState.maxAttempts) {
+      endGame(false);
+    }
+  }
+
+  function endGame(guesserWon) {
+    gameState.isOver = true;
+    gameState.guesserWon = guesserWon;
+    document.querySelectorAll('.key').forEach(k => k.disabled = true);
+    document.getElementById('full-guess-container').classList.add('hidden');
+
+    if (!guesserWon) {
+      renderWordSlots(true);
+    }
+
+    const winner = guesserWon ? gameState.guesser : gameState.setter;
+    const loser = guesserWon ? gameState.setter : gameState.guesser;
+
+    const matchRecord = {
+      id: Date.now(),
+      winner,
+      loser,
+      guesser: gameState.guesser,
+      setter: gameState.setter,
+      guesserWon,
+      word: gameState.secretWord,
+      errors: gameState.errors,
+      maxAttempts: gameState.maxAttempts,
+      date: new Date().toISOString()
+    };
+
+    history.unshift(matchRecord);
+    localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(history));
+
+    updateResultBannerText();
+    document.getElementById('result-area').classList.remove('hidden');
+  }
+
+  function updateResultBannerText() {
+    const t = I18N[currentLang];
+    const titleEl = document.getElementById('result-title');
+    const subEl = document.getElementById('result-subtitle');
+
+    if (gameState.guesserWon) {
+      titleEl.textContent = t.winTitle(gameState.guesser);
+      titleEl.className = 'result-title win-text';
+      subEl.textContent = t.winSub(gameState.errors, gameState.maxAttempts);
+    } else {
+      titleEl.textContent = t.loseTitle(gameState.setter);
+      titleEl.className = 'result-title lose-text';
+      subEl.textContent = t.loseSub(gameState.guesser, gameState.secretWord);
+    }
+  }
+
+  function prepareNextRound() {
+    swapPlayers();
+    showView('setup');
+  }
+
+  // --- STATISTICHE E STORICO ---
+  function renderStats() {
+    const t = I18N[currentLang];
+    const tbody = document.getElementById('stats-tbody');
+    const statsMap = {};
+
+    users.forEach(u => {
+      statsMap[u] = { wins: 0, losses: 0 };
+    });
+
+    history.forEach(match => {
+      if (!statsMap[match.winner]) statsMap[match.winner] = { wins: 0, losses: 0 };
+      if (!statsMap[match.loser]) statsMap[match.loser] = { wins: 0, losses: 0 };
+      statsMap[match.winner].wins++;
+      statsMap[match.loser].losses++;
+    });
+
+    const sortedUsers = Object.keys(statsMap).sort((a, b) => statsMap[b].wins - statsMap[a].wins);
+
+    tbody.innerHTML = sortedUsers.map(u => {
+      const { wins, losses } = statsMap[u];
+      const total = wins + losses;
+      const pct = total > 0 ? Math.round((wins / total) * 100) : 0;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(u)}</strong></td>
+          <td style="color: var(--success); font-weight: 700;">${wins}</td>
+          <td style="color: var(--danger);">${losses}</td>
+          <td>${pct}%</td>
+        </tr>
+      `;
+    }).join('');
+
+    const historyList = document.getElementById('history-list');
+    if (history.length === 0) {
+      historyList.innerHTML = `<p class="sub">${t.noHistory}</p>`;
+      return;
+    }
+
+    const localeMap = { it: 'it-IT', en: 'en-GB', el: 'el-GR' };
+    const locale = localeMap[currentLang] || 'it-IT';
+
+    historyList.innerHTML = history.map(m => {
+      const d = new Date(m.date);
+      const dateStr = d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: '2-digit' }) +
+                      ' ' + d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="history-item">
+          <div class="history-top">
+            <span>🏆 ${escapeHtml(m.winner)} <span style="color:var(--muted); font-weight:400;">vs</span> ${escapeHtml(m.loser)}</span>
+            <span style="color: var(--primary);">${escapeHtml(m.word)}</span>
+          </div>
+          <div class="history-meta">
+            ${t.historyMeta(dateStr, m.errors, m.maxAttempts, escapeHtml(m.guesser))}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function clearHistory() {
+    if (confirm(I18N[currentLang].confirmClearHistory)) {
+      history = [];
+      localStorage.removeItem(STORAGE_HISTORY_KEY);
+      renderStats();
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // Avvio
+  init();
+</script>
+
+</body>
+</html>
