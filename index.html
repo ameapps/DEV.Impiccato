@@ -840,6 +840,9 @@
   const STORAGE_LANG_KEY = 'impiccato_lang_v1';
   const TOTAL_SVG_PARTS = 10;
   const LONG_PRESS_MS = 600;
+  const can = {
+    logSecretWord: true
+  };
 
   // Tastiere QWERTY per lingua
   const KEYBOARDS = {
@@ -1452,6 +1455,9 @@
     const timerDuration = parseInt(document.getElementById('timer-duration-value').value, 10);
 
     const cleanWord = normalizeWord(rawWord);
+    if (can.logSecretWord) {
+      console.log(`Secret word: ${cleanWord}`)
+    }
 
     if (isFixedLength) {
       if (cleanWord.includes(' ') || cleanWord.length !== targetLength) {
