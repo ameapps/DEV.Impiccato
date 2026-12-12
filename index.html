@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Impiccato 1.0.6</title>
+  <title>Impiccato 1.0.8</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -251,6 +251,7 @@
 
     .sub-option-row select {
       width: auto;
+      max-width: 100%;
       padding: 6px 10px;
       font-size: 0.88rem;
       font-weight: 700;
@@ -358,8 +359,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
       font-size: 0.85rem;
       color: var(--muted);
+    }
+
+    .game-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .badge {
@@ -368,6 +377,23 @@
       border-radius: 8px;
       font-weight: 700;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.timer-warning {
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .badge.timer-danger {
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      animation: pulseTimer 0.8s infinite alternate;
+    }
+
+    @keyframes pulseTimer {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
     }
 
     .hangman-box {
@@ -602,7 +628,7 @@
     <p class="sub" id="users-desc">Inserisci almeno 2 giocatori per iniziare a sfidarvi. Verranno salvati sul dispositivo.</p>
     
     <div class="row">
-      <input type="text" id="new-user-name" placeholder="Nome giocatore (es. Stefano)" maxlength="20">
+      <input type="text" id="new-user-name" placeholder="Nome giocatore (es. Jack)" maxlength="20">
       <button class="btn btn-primary" style="width: auto; padding: 12px 18px;" onclick="addUser()">+</button>
     </div>
 
@@ -706,6 +732,29 @@
           </span>
         </label>
       </div>
+
+      <!-- Opzione 4: Limite di tempo (disattivata per default) -->
+      <div class="option-item">
+        <label class="checkbox-row" for="opt-enable-timer">
+          <input type="checkbox" id="opt-enable-timer" onchange="toggleTimerOption()">
+          <span class="checkbox-text">
+            <span class="checkbox-title" id="opt3-title">Sfida a tempo (Timer)</span>
+            <span class="checkbox-desc" id="opt3-desc">Se il tempo scade prima di indovinare tutte le lettere, il giocatore perde.</span>
+          </span>
+        </label>
+        <div id="timer-config" class="sub-option-row hidden">
+          <label id="lbl-timer-duration" for="timer-duration-value">Tempo a disposizione:</label>
+          <select id="timer-duration-value">
+            <option value="15" data-tkey="sec15">15 secondi</option>
+            <option value="30" data-tkey="sec30">30 secondi</option>
+            <option value="45" data-tkey="sec45">45 secondi</option>
+            <option value="60" data-tkey="sec60" selected>60 secondi</option>
+            <option value="90" data-tkey="sec90">90 secondi</option>
+            <option value="120" data-tkey="sec120">120 secondi</option>
+            <option value="180" data-tkey="sec180">180 secondi</option>
+          </select>
+        </div>
+      </div>
     </div>
 
     <button id="btn-start-game" class="btn btn-primary" onclick="startGame()">OK, Nascondi e Inizia</button>
@@ -715,7 +764,10 @@
   <section id="view-game" class="card hidden">
     <div class="game-header">
       <span><span id="lbl-turn">Tocca a:</span> <strong id="lbl-guesser" style="color: var(--primary);"></strong></span>
-      <span class="badge"><span id="lbl-errors-text">Errori:</span> <span id="lbl-errors">0</span> / <span id="lbl-max">6</span></span>
+      <div class="game-badges">
+        <span id="timer-badge" class="badge hidden">⏱️ <span id="lbl-timer">01:00</span></span>
+        <span class="badge"><span id="lbl-errors-text">Errori:</span> <span id="lbl-errors">0</span> / <span id="lbl-max">6</span></span>
+      </div>
     </div>
 
     <div class="hangman-box">
@@ -845,6 +897,16 @@
       opt1Desc: 'Rivela subito le lettere iniziali e finali delle parole (min. 3 lettere).',
       opt2Title: 'Permetti di tentare l\'intera parola',
       opt2Desc: 'Chi indovina può rischiare la soluzione completa in un colpo solo (se sbaglia, +1 errore).',
+      opt3Title: 'Sfida a tempo (Timer)',
+      opt3Desc: 'Se il tempo scade prima di indovinare tutte le lettere, il giocatore perde.',
+      lblTimerDuration: 'Tempo a disposizione:',
+      sec15: '15 secondi',
+      sec30: '30 secondi',
+      sec45: '45 secondi',
+      sec60: '60 secondi',
+      sec90: '90 secondi',
+      sec120: '120 secondi',
+      sec180: '180 secondi',
       btnStartGame: 'OK, Nascondi e Inizia',
       invalidWord: 'Inserisci una parola valida di almeno 2 lettere nella lingua selezionata!',
       invalidFixedLengthWord: (len) => `Con l'opzione attiva devi inserire una parola singola di esattamente ${len} lettere (senza spazi)!`,
@@ -857,6 +919,7 @@
       winSub: (err, max) => `Parola indovinata con ${err} errori su ${max}.`,
       loseTitle: (name) => `💀 Vince ${name}!`,
       loseSub: (guesser, word) => `${guesser} ha esaurito i tentativi. La parola era "${word}".`,
+      loseSubTimeout: (guesser, word) => `Tempo scaduto per ${guesser}! La parola era "${word}".`,
       statsTitle: 'Classifica Giocatori',
       thPlayer: 'Giocatore',
       thWins: 'Vinte',
@@ -864,7 +927,8 @@
       thWinrate: '% Win',
       historyTitle: 'Ultime Partite',
       noHistory: 'Nessuna partita registrata finora.',
-      historyMeta: (date, err, max, guesser) => `${date} • Errori: ${err}/${max} (Indovinava: ${guesser})`,
+      historyMeta: (date, err, max, guesser, timedOut) =>
+        `${date} • ${timedOut ? '⏱️ Tempo scaduto • ' : ''}Errori: ${err}/${max} (Indovinava: ${guesser})`,
       btnClearHistory: 'Azzera storico partite',
       confirmClearHistory: 'Vuoi davvero cancellare tutto lo storico delle partite? I nomi dei giocatori resteranno salvati.'
     },
@@ -903,6 +967,16 @@
       opt1Desc: 'Reveals the first and last letters of words (min. 3 letters) right away.',
       opt2Title: 'Allow full-word guess',
       opt2Desc: 'The guesser can risk solving the whole word at once (wrong guess costs 1 mistake).',
+      opt3Title: 'Timed challenge (Timer)',
+      opt3Desc: 'If time runs out before guessing all letters, the player loses.',
+      lblTimerDuration: 'Available time:',
+      sec15: '15 seconds',
+      sec30: '30 seconds',
+      sec45: '45 seconds',
+      sec60: '60 seconds',
+      sec90: '90 seconds',
+      sec120: '120 seconds',
+      sec180: '180 seconds',
       btnStartGame: 'OK, Hide & Start',
       invalidWord: 'Please enter a valid word of at least 2 letters in the selected language!',
       invalidFixedLengthWord: (len) => `With fixed length enabled, you must enter a single word of exactly ${len} letters (no spaces)!`,
@@ -915,6 +989,7 @@
       winSub: (err, max) => `Word guessed with ${err} mistakes out of ${max}.`,
       loseTitle: (name) => `💀 ${name} wins!`,
       loseSub: (guesser, word) => `${guesser} ran out of attempts. The word was "${word}".`,
+      loseSubTimeout: (guesser, word) => `Time's up for ${guesser}! The word was "${word}".`,
       statsTitle: 'Player Leaderboard',
       thPlayer: 'Player',
       thWins: 'Won',
@@ -922,7 +997,8 @@
       thWinrate: '% Win',
       historyTitle: 'Recent Matches',
       noHistory: 'No matches recorded yet.',
-      historyMeta: (date, err, max, guesser) => `${date} • Mistakes: ${err}/${max} (Guesser: ${guesser})`,
+      historyMeta: (date, err, max, guesser, timedOut) =>
+        `${date} • ${timedOut ? '⏱️ Time up • ' : ''}Mistakes: ${err}/${max} (Guesser: ${guesser})`,
       btnClearHistory: 'Reset match history',
       confirmClearHistory: 'Are you sure you want to delete all match history? Player names will remain saved.'
     },
@@ -961,6 +1037,16 @@
       opt1Desc: 'Αποκαλύπτει αμέσως το πρώτο και το τελευταίο γράμμα των λέξεων (τουλ. 3 γράμματα).',
       opt2Title: 'Πρόβλεψη ολόκληρης της λέξης',
       opt2Desc: 'Ο παίκτης μπορεί να ρισκάρει όλη τη λέξη με τη μία (αν κάνει λάθος, +1 σφάλμα).',
+      opt3Title: 'Πρόκληση με χρονόμετρο (Timer)',
+      opt3Desc: 'Αν τελειώσει ο χρόνος πριν βρεθούν όλα τα γράμματα, ο παίκτης χάνει.',
+      lblTimerDuration: 'Διαθέσιμος χρόνος:',
+      sec15: '15 δευτ.',
+      sec30: '30 δευτ.',
+      sec45: '45 δευτ.',
+      sec60: '60 δευτ.',
+      sec90: '90 δευτ.',
+      sec120: '120 δευτ.',
+      sec180: '180 δευτ.',
       btnStartGame: 'OK, Απόκρυψη & Έναρξη',
       invalidWord: 'Εισάγετε μια έγκυρη λέξη τουλάχιστον 2 γραμμάτων στην επιλεγμένη γλώσσα!',
       invalidFixedLengthWord: (len) => `Με ενεργή αυτή την επιλογή, πρέπει να εισάγετε μία λέξη ακριβώς ${len} γραμμάτων (χωρίς κενά)!`,
@@ -973,6 +1059,7 @@
       winSub: (err, max) => `Η λέξη βρέθηκε με ${err} λάθη από ${max}.`,
       loseTitle: (name) => `💀 Νικάει ο/η ${name}!`,
       loseSub: (guesser, word) => `Ο/Η ${guesser} εξάντλησε τις προσπάθειες. Η λέξη ήταν "${word}".`,
+      loseSubTimeout: (guesser, word) => `Τέλος χρόνου για τον/την ${guesser}! Η λέξη ήταν "${word}".`,
       statsTitle: 'Κατάταξη Παικτών',
       thPlayer: 'Παίκτης',
       thWins: 'Νίκες',
@@ -980,7 +1067,8 @@
       thWinrate: '% Νικών',
       historyTitle: 'Τελευταία Παιχνίδια',
       noHistory: 'Δεν υπάρχουν καταγεγραμμένα παιχνίδια ακόμα.',
-      historyMeta: (date, err, max, guesser) => `${date} • Λάθη: ${err}/${max} (Μάντευε: ${guesser})`,
+      historyMeta: (date, err, max, guesser, timedOut) =>
+        `${date} • ${timedOut ? '⏱️ Τέλος χρόνου • ' : ''}Λάθη: ${err}/${max} (Μάντευε: ${guesser})`,
       btnClearHistory: 'Διαγραφή ιστορικού',
       confirmClearHistory: 'Θέλετε σίγουρα να διαγράψετε όλο το ιστορικό; Τα ονόματα των παικτών θα παραμείνουν.'
     }
@@ -990,6 +1078,7 @@
   let users = [];
   let history = [];
   let isFirstUserSetup = false;
+  let timerIntervalId = null;
 
   // Stato partita corrente
   let gameState = {
@@ -1001,6 +1090,9 @@
     guessedLetters: new Set(),
     hintIndicesByWord: [],
     allowFullGuess: true,
+    timerEnabled: false,
+    timeLeft: 0,
+    timedOut: false,
     isOver: false,
     guesserWon: false
   };
@@ -1016,6 +1108,7 @@
 
     document.getElementById('lang-select').value = currentLang;
     toggleFixedLengthOption();
+    toggleTimerOption();
     applyTranslations();
 
     document.addEventListener('keydown', handlePhysicalKeydown);
@@ -1057,6 +1150,11 @@
     const isChecked = document.getElementById('opt-fixed-length').checked;
     document.getElementById('fixed-length-config').classList.toggle('hidden', !isChecked);
     updateSecretWordConstraints();
+  }
+
+  function toggleTimerOption() {
+    const isChecked = document.getElementById('opt-enable-timer').checked;
+    document.getElementById('timer-config').classList.toggle('hidden', !isChecked);
   }
 
   function updateSecretWordConstraints() {
@@ -1111,6 +1209,16 @@
     document.getElementById('opt1-desc').textContent = t.opt1Desc;
     document.getElementById('opt2-title').textContent = t.opt2Title;
     document.getElementById('opt2-desc').textContent = t.opt2Desc;
+    document.getElementById('opt3-title').textContent = t.opt3Title;
+    document.getElementById('opt3-desc').textContent = t.opt3Desc;
+    document.getElementById('lbl-timer-duration').textContent = t.lblTimerDuration;
+
+    const timerSelect = document.getElementById('timer-duration-value');
+    Array.from(timerSelect.options).forEach(opt => {
+      const tkey = opt.getAttribute('data-tkey');
+      if (tkey && t[tkey]) opt.textContent = t[tkey];
+    });
+
     document.getElementById('btn-start-game').textContent = t.btnStartGame;
 
     document.getElementById('lbl-turn').textContent = t.lblTurn;
@@ -1129,6 +1237,10 @@
   }
 
   function showView(viewName) {
+    if (viewName !== 'game') {
+      stopGameTimer();
+    }
+
     if (viewName === 'setup') {
       if (users.length < 2) {
         openUserManager(true);
@@ -1336,6 +1448,8 @@
     const targetLength = parseInt(document.getElementById('fixed-length-value').value, 10);
     const showEdges = document.getElementById('opt-show-edges').checked;
     const allowFullGuess = document.getElementById('opt-allow-full-guess').checked;
+    const timerEnabled = document.getElementById('opt-enable-timer').checked;
+    const timerDuration = parseInt(document.getElementById('timer-duration-value').value, 10);
 
     const cleanWord = normalizeWord(rawWord);
 
@@ -1373,12 +1487,71 @@
       guessedLetters: new Set(),
       hintIndicesByWord,
       allowFullGuess,
+      timerEnabled,
+      timeLeft: timerEnabled ? timerDuration : 0,
+      timedOut: false,
       isOver: false,
       guesserWon: false
     };
 
     setupGameBoard();
     showView('game');
+  }
+
+  // --- TIMER DI GIOCO ---
+  function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function updateTimerDisplay() {
+    const badge = document.getElementById('timer-badge');
+    const lbl = document.getElementById('lbl-timer');
+    lbl.textContent = formatTime(gameState.timeLeft);
+
+    badge.classList.remove('timer-warning', 'timer-danger');
+    if (gameState.timeLeft <= 5) {
+      badge.classList.add('timer-danger');
+    } else if (gameState.timeLeft <= 10) {
+      badge.classList.add('timer-warning');
+    }
+  }
+
+  function startGameTimer() {
+    stopGameTimer();
+    const badge = document.getElementById('timer-badge');
+
+    if (!gameState.timerEnabled) {
+      badge.classList.add('hidden');
+      return;
+    }
+
+    badge.classList.remove('hidden');
+    updateTimerDisplay();
+
+    timerIntervalId = setInterval(() => {
+      if (gameState.isOver) {
+        stopGameTimer();
+        return;
+      }
+
+      gameState.timeLeft--;
+      updateTimerDisplay();
+
+      if (gameState.timeLeft <= 0) {
+        stopGameTimer();
+        gameState.timedOut = true;
+        endGame(false);
+      }
+    }, 1000);
+  }
+
+  function stopGameTimer() {
+    if (timerIntervalId) {
+      clearInterval(timerIntervalId);
+      timerIntervalId = null;
+    }
   }
 
   // --- LOGICA DI GIOCO ---
@@ -1399,6 +1572,7 @@
 
     renderWordSlots();
     renderKeyboard();
+    startGameTimer();
   }
 
   function renderWordSlots(revealAll = false) {
@@ -1557,10 +1731,12 @@
   }
 
   function endGame(guesserWon) {
+    stopGameTimer();
     gameState.isOver = true;
     gameState.guesserWon = guesserWon;
     document.querySelectorAll('.key').forEach(k => k.disabled = true);
     document.getElementById('full-guess-container').classList.add('hidden');
+    document.getElementById('timer-badge').classList.remove('timer-danger');
 
     if (!guesserWon) {
       renderWordSlots(true);
@@ -1576,6 +1752,7 @@
       guesser: gameState.guesser,
       setter: gameState.setter,
       guesserWon,
+      timedOut: gameState.timedOut,
       word: gameState.secretWord,
       errors: gameState.errors,
       maxAttempts: gameState.maxAttempts,
@@ -1601,7 +1778,9 @@
     } else {
       titleEl.textContent = t.loseTitle(gameState.setter);
       titleEl.className = 'result-title lose-text';
-      subEl.textContent = t.loseSub(gameState.guesser, gameState.secretWord);
+      subEl.textContent = gameState.timedOut
+        ? t.loseSubTimeout(gameState.guesser, gameState.secretWord)
+        : t.loseSub(gameState.guesser, gameState.secretWord);
     }
   }
 
@@ -1663,7 +1842,7 @@
             <span style="color: var(--primary);">${escapeHtml(m.word)}</span>
           </div>
           <div class="history-meta">
-            ${t.historyMeta(dateStr, m.errors, m.maxAttempts, escapeHtml(m.guesser))}
+            ${t.historyMeta(dateStr, m.errors, m.maxAttempts, escapeHtml(m.guesser), !!m.timedOut)}
           </div>
         </div>
       `;
