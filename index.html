@@ -797,6 +797,94 @@
       font-size: 0.85rem;
       text-align: center;
     }
+
+    .online-feedback.error {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    /* Banner match online dentro setup / game */
+    .online-match-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .online-spectator-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+      color: var(--warning);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .online-wait-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      padding: 20px 10px;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid var(--card-light);
+      border-top-color: var(--primary);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Popup modali inviti */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--card-light);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+    }
   </style>
 </head>
 <body>
@@ -851,11 +939,21 @@
 
     <div id="online-feedback" class="online-feedback hidden" aria-live="polite"></div>
 
-    <p id="online-demo-note" class="online-footer-note">Anteprima UI — sincronizzazione presenze Firebase in arrivo.</p>
+    <p id="online-demo-note" class="online-footer-note hidden"></p>
 
     <button id="btn-switch-local" type="button" class="btn btn-secondary" onclick="switchToLocalMode()">
       Gioca in locale (stesso dispositivo)
     </button>
+  </section>
+
+  <!-- VIEW 0B: ATTESA SCELTA PAROLA (ONLINE GUESSER) -->
+  <section id="view-online-wait" class="card hidden">
+    <div class="online-wait-box">
+      <div class="spinner"></div>
+      <h2 id="online-wait-title">Sfida accettata!</h2>
+      <p class="sub" id="online-wait-desc">In attesa che l'avversario scelga la parola segreta...</p>
+      <button id="btn-wait-leave" type="button" class="btn btn-danger" onclick="leaveOnlineGame()">Abbandona partita</button>
+    </div>
   </section>
 
   <!-- VIEW 1: REGISTRAZIONE PRIMO AVVIO / GESTIONE UTENTI -->
@@ -881,7 +979,12 @@
       <button id="btn-manage-users" class="icon-btn" onclick="openUserManager()">+ Giocatori</button>
     </div>
 
-    <div class="vs-box">
+    <div id="online-setup-banner" class="online-match-banner hidden">
+      <span id="online-setup-banner-text"></span>
+      <button id="btn-setup-leave" type="button" class="icon-btn" onclick="leaveOnlineGame()">✕</button>
+    </div>
+
+    <div id="local-vs-box" class="vs-box">
       <div class="form-group">
         <label id="lbl-setter-role">✍️ Chi sceglie la parola:</label>
         <select id="select-setter" onchange="syncPlayers('setter')"></select>
@@ -998,6 +1101,8 @@
 
   <!-- VIEW 3: PARTITA IN CORSO -->
   <section id="view-game" class="card hidden">
+    <div id="online-spectator-banner" class="online-spectator-banner hidden"></div>
+
     <div class="game-header">
       <span><span id="lbl-turn">Tocca a:</span> <strong id="lbl-guesser" style="color: var(--primary);"></strong></span>
       <div class="game-badges">
@@ -1043,14 +1148,20 @@
       <div id="result-title" class="result-title"></div>
       <p id="result-subtitle" class="sub"></p>
       <button id="btn-next-round" class="btn btn-primary" onclick="prepareNextRound()">Gioca ancora (Inverti ruoli)</button>
+      <button id="btn-back-lobby" type="button" class="btn btn-secondary hidden" onclick="returnToOnlineLobby()">← Torna alla lobby online</button>
     </div>
 
     <div id="keyboard" class="keyboard-qwerty"></div>
+
+    <button id="btn-game-leave" type="button" class="btn btn-danger hidden" onclick="leaveOnlineGame()">Abbandona partita</button>
   </section>
 
   <!-- VIEW 4: STATISTICHE E STORICO -->
   <section id="view-stats" class="card hidden">
-    <h2 id="stats-title">Classifica Giocatori</h2>
+    <div class="row" style="justify-content: space-between;">
+      <h2 id="stats-title">Classifica Giocatori</h2>
+      <span id="stats-mode-badge" class="badge hidden">Online</span>
+    </div>
     <table class="stats-table">
       <thead>
         <tr>
@@ -1068,6 +1179,28 @@
 
     <button id="btn-clear-history" class="btn btn-danger" style="margin-top: 8px;" onclick="clearHistory()">Azzera storico partite</button>
   </section>
+</div>
+
+<!-- MODALE INVITO IN ARRIVO -->
+<div id="modal-incoming-invite" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 id="modal-invite-title">⚔️ Nuova sfida!</h2>
+    <p class="sub" id="modal-invite-desc"></p>
+    <div class="modal-actions">
+      <button id="btn-decline-invite" type="button" class="btn btn-danger" onclick="declineIncomingInvite()">Rifiuta</button>
+      <button id="btn-accept-invite" type="button" class="btn btn-success" onclick="acceptIncomingInvite()">Accetta</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE ATTESA RISPOSTA INVITO INVIATO -->
+<div id="modal-outgoing-invite" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="spinner" style="margin: 0 auto;"></div>
+    <h2 id="modal-outgoing-title">Sfida inviata</h2>
+    <p class="sub" id="modal-outgoing-desc"></p>
+    <button id="btn-cancel-invite" type="button" class="btn btn-secondary" onclick="cancelOutgoingInvite()">Annulla sfida</button>
+  </div>
 </div>
 
 <script>
@@ -1115,9 +1248,31 @@
       onlineChallengeBtn: 'Sfida',
       onlineBusyBtn: 'Occupato',
       onlineEmpty: 'Nessun altro giocatore online al momento.',
-      onlineDemoNote: 'Anteprima UI — backend presenze Firebase da implementare.',
-      onlineChallengePlaceholder: (name) => `Richiesta di sfida verso @${name} pronta (backend Firebase da collegare).`,
-      onlineRefreshPlaceholder: 'Lista giocatori aggiornata (anteprima UI).',
+      onlineDemoNote: '',
+      onlineChallengePlaceholder: (name) => `Sfida inviata a @${name}...`,
+      onlineRefreshPlaceholder: 'Lista giocatori aggiornata.',
+      onlineInviteTitle: '⚔️ Nuova sfida!',
+      onlineInviteDesc: (name) => `@${name} ti ha sfidato a Impiccato. Vuoi accettare?`,
+      btnAcceptInvite: 'Accetta',
+      btnDeclineInvite: 'Rifiuta',
+      onlineOutgoingTitle: 'Sfida inviata',
+      onlineOutgoingDesc: (name) => `In attesa che @${name} accetti la sfida...`,
+      btnCancelInvite: 'Annulla sfida',
+      onlineInviteDeclined: (name) => `@${name} ha rifiutato la sfida.`,
+      onlineInviteTimeout: (name) => `Nessuna risposta da @${name}.`,
+      onlineInviteError: 'Impossibile inviare la sfida. Verifica le Security Rules su Firebase.',
+      onlineWaitTitle: 'Sfida accettata!',
+      onlineWaitDesc: (name) => `In attesa che @${name} scelga la parola segreta...`,
+      onlineSetupBanner: (guesser) => `⚔️ Partita online • Sfidante: @${guesser}`,
+      onlineSpectatorBanner: (guesser, word) => `👁️ Stai guardando @${guesser} • Parola: ${word}`,
+      onlineAbandonedTitle: 'Partita terminata',
+      onlineAbandonedSub: (name) => `@${name} ha abbandonato la partita.`,
+      btnLeaveGame: 'Abbandona partita',
+      btnBackLobby: '← Torna alla lobby online',
+      onlineSessionExpired: 'Sessione Firebase scaduta (1 ora). Riapri l\'app da SharedLogin.',
+      onlinePermissionError: 'Accesso negato su Firebase (verifica le Security Rules e allowedProds/impiccato).',
+      statsModeOnline: 'Online',
+      statsModeLocal: 'Locale',
       btnSwitchLocal: 'Gioca in locale (stesso dispositivo)',
       usersTitleFirst: 'Benvenuti! Create i giocatori',
       usersTitleManage: 'Gestione Giocatori',
@@ -1199,9 +1354,31 @@
       onlineChallengeBtn: 'Challenge',
       onlineBusyBtn: 'Busy',
       onlineEmpty: 'No other players online right now.',
-      onlineDemoNote: 'UI preview — Firebase presence backend coming soon.',
-      onlineChallengePlaceholder: (name) => `Challenge request to @${name} ready (Firebase backend to be connected).`,
-      onlineRefreshPlaceholder: 'Players list refreshed (UI preview).',
+      onlineDemoNote: '',
+      onlineChallengePlaceholder: (name) => `Challenge sent to @${name}...`,
+      onlineRefreshPlaceholder: 'Players list refreshed.',
+      onlineInviteTitle: '⚔️ New challenge!',
+      onlineInviteDesc: (name) => `@${name} challenged you to Hangman. Accept?`,
+      btnAcceptInvite: 'Accept',
+      btnDeclineInvite: 'Decline',
+      onlineOutgoingTitle: 'Challenge sent',
+      onlineOutgoingDesc: (name) => `Waiting for @${name} to accept...`,
+      btnCancelInvite: 'Cancel challenge',
+      onlineInviteDeclined: (name) => `@${name} declined the challenge.`,
+      onlineInviteTimeout: (name) => `No response from @${name}.`,
+      onlineInviteError: 'Could not send challenge. Check Firebase Security Rules.',
+      onlineWaitTitle: 'Challenge accepted!',
+      onlineWaitDesc: (name) => `Waiting for @${name} to choose the secret word...`,
+      onlineSetupBanner: (guesser) => `⚔️ Online match • Opponent: @${guesser}`,
+      onlineSpectatorBanner: (guesser, word) => `👁️ Watching @${guesser} • Word: ${word}`,
+      onlineAbandonedTitle: 'Match ended',
+      onlineAbandonedSub: (name) => `@${name} left the match.`,
+      btnLeaveGame: 'Leave match',
+      btnBackLobby: '← Back to online lobby',
+      onlineSessionExpired: 'Firebase session expired (1h). Reopen the app from SharedLogin.',
+      onlinePermissionError: 'Firebase permission denied (check Security Rules & allowedProds/impiccato).',
+      statsModeOnline: 'Online',
+      statsModeLocal: 'Local',
       btnSwitchLocal: 'Play locally (same device)',
       usersTitleFirst: 'Welcome! Create players',
       usersTitleManage: 'Manage Players',
@@ -1283,9 +1460,31 @@
       onlineChallengeBtn: 'Πρόκληση',
       onlineBusyBtn: 'Απασχολημένος',
       onlineEmpty: 'Δεν υπάρχουν άλλοι παίκτες online αυτή τη στιγμή.',
-      onlineDemoNote: 'Προεπισκόπηση UI — το Firebase backend θα προστεθεί σύντομα.',
-      onlineChallengePlaceholder: (name) => `Η πρόκληση προς @${name} είναι έτοιμη (θα συνδεθεί με Firebase).`,
-      onlineRefreshPlaceholder: 'Η λίστα παικτών ανανεώθηκε (προεπισκόπηση UI).',
+      onlineDemoNote: '',
+      onlineChallengePlaceholder: (name) => `Η πρόκληση στάλθηκε στον/στην @${name}...`,
+      onlineRefreshPlaceholder: 'Η λίστα παικτών ανανεώθηκε.',
+      onlineInviteTitle: '⚔️ Νέα πρόκληση!',
+      onlineInviteDesc: (name) => `Ο/Η @${name} σε προκάλεσε στην Κρεμάλα. Αποδέχεσαι;`,
+      btnAcceptInvite: 'Αποδοχή',
+      btnDeclineInvite: 'Απόρριψη',
+      onlineOutgoingTitle: 'Πρόκληση στάλθηκε',
+      onlineOutgoingDesc: (name) => `Αναμονή απάντησης από @${name}...`,
+      btnCancelInvite: 'Ακύρωση πρόκλησης',
+      onlineInviteDeclined: (name) => `Ο/Η @${name} απέρριψε την πρόκληση.`,
+      onlineInviteTimeout: (name) => `Καμία απάντηση από @${name}.`,
+      onlineInviteError: 'Αδυναμία αποστολής πρόκλησης. Έλεγξε τους κανόνες Firebase.',
+      onlineWaitTitle: 'Η πρόκληση έγινε δεκτή!',
+      onlineWaitDesc: (name) => `Αναμονή για να διαλέξει λέξη ο/η @${name}...`,
+      onlineSetupBanner: (guesser) => `⚔️ Online παιχνίδι • Αντίπαλος: @${guesser}`,
+      onlineSpectatorBanner: (guesser, word) => `👁️ Παρακολουθείς @${guesser} • Λέξη: ${word}`,
+      onlineAbandonedTitle: 'Τέλος παιχνιδιού',
+      onlineAbandonedSub: (name) => `Ο/Η @${name} αποχώρησε από το παιχνίδι.`,
+      btnLeaveGame: 'Αποχώρηση',
+      btnBackLobby: '← Επιστροφή στο lobby',
+      onlineSessionExpired: 'Η συνεδρία Firebase έληξε (1 ώρα). Άνοιξε ξανά από το SharedLogin.',
+      onlinePermissionError: 'Άρνηση πρόσβασης στο Firebase (έλεγξε τους κανόνες και το allowedProds/impiccato).',
+      statsModeOnline: 'Online',
+      statsModeLocal: 'Τοπικά',
       btnSwitchLocal: 'Παιχνίδι τοπικά (ίδια συσκευή)',
       usersTitleFirst: 'Καλώς ήρθατε! Δημιουργήστε παίκτες',
       usersTitleManage: 'Διαχείριση Παικτών',
@@ -1356,29 +1555,47 @@
   };
 
   const FIREBASE_DB_URL = 'https://amedevapps-47624-default-rtdb.europe-west1.firebasedatabase.app';
+  const IMPICCATO_BASE_PATH = 'appData/impiccato';
   const ALLOWED_SSO_ORIGINS = [
     'https://ameapps.github.io',
     'http://localhost:4200'
   ];
   const SESSION_SSO_USER_KEY = 'impiccato_sso_user_v1';
-
-  // Dati segnaposto solo per la UI: verranno sostituiti dal listener Firebase RTDB (appData/impiccato/presence)
-  const MOCK_ONLINE_PLAYERS = [
-    { uId: 'mock-1', username: 'dav', status: 'available' },
-    { uId: 'mock-2', username: 'flo', status: 'available' },
-    { uId: 'mock-3', username: 'ale', status: 'in_game' }
-  ];
+  const PRESENCE_HEARTBEAT_MS = 25000;
+  const PRESENCE_ONLINE_TTL_MS = 65000;
+  const INVITE_TTL_MS = 60000;
+  const OUTGOING_INVITE_TIMEOUT_MS = 45000;
 
   let currentLang = 'it';
   let users = [];
   let history = [];
+  let onlineHistory = [];
   let isFirstUserSetup = false;
   let timerIntervalId = null;
   let ssoUser = null;
   let ssoAuthHandled = false;
   let preferLocalMode = false;
-  let onlinePlayers = [...MOCK_ONLINE_PLAYERS];
+  let onlineServicesStarted = false;
+  let presenceRawMap = {};
+  let onlinePlayers = [];
   let onlineFeedbackTimeoutId = null;
+
+  // Stato real-time Firebase (SSE + heartbeat + inviti + partita online)
+  let unsubPresence = null;
+  let unsubIncomingInvites = null;
+  let unsubOutgoingInvite = null;
+  let unsubOnlineGame = null;
+  let heartbeatIntervalId = null;
+  let presenceUiIntervalId = null;
+  let outgoingInviteTimeoutId = null;
+
+  let currentIncomingInvite = null;   // { inviteId, fromUid, fromUsername, createdAt }
+  let currentOutgoingInvite = null;   // { inviteId, toUid, toUsername }
+  let onlineGameId = null;
+  let onlineGameData = null;
+  let onlineGameHistorySavedId = null;
+  let onlineGameStartedAt = null;
+  let onlineGameTimerDuration = 0;
 
   // Stato partita corrente
   let gameState = {
@@ -1397,6 +1614,145 @@
     guesserWon: false
   };
 
+  // --- HELPER FIREBASE RTDB (REST + HTTP SSE EventSource) ---
+  function generatePushId(prefix) {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function isSsoAuthenticated() {
+    return Boolean(ssoUser && ssoUser.username && ssoUser.jwtToken);
+  }
+
+  function isOnlineMode() {
+    return isSsoAuthenticated() && !preferLocalMode;
+  }
+
+  function isInOnlineGame() {
+    return Boolean(onlineGameId && onlineGameData);
+  }
+
+  function isMyOnlineRole(role) {
+    if (!isInOnlineGame() || !ssoUser) return false;
+    const players = onlineGameData.players || {};
+    return role === 'setter'
+      ? players.setterUid === ssoUser.uId
+      : players.guesserUid === ssoUser.uId;
+  }
+
+  async function fbRequest(path, method = 'GET', body = undefined) {
+    if (!ssoUser || !ssoUser.jwtToken) {
+      throw new Error('NO_AUTH_TOKEN');
+    }
+    const url = `${FIREBASE_DB_URL}/${path}.json?auth=${encodeURIComponent(ssoUser.jwtToken)}`;
+    const options = { method };
+    if (body !== undefined) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(body);
+    }
+    const response = await fetch(url, options);
+    if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error('AUTH_EXPIRED');
+    }
+    if (response.status === 403) {
+      showOnlineFeedback(I18N[currentLang].onlinePermissionError, true);
+      throw new Error('PERMISSION_DENIED');
+    }
+    if (!response.ok) {
+      throw new Error(`HTTP_${response.status}`);
+    }
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  function applySseValue(root, eventPath, data, isPatch) {
+    if (!eventPath || eventPath === '/') {
+      if (isPatch && data && typeof data === 'object') {
+        const next = (root && typeof root === 'object') ? { ...root } : {};
+        for (const [k, v] of Object.entries(data)) {
+          if (v === null) delete next[k];
+          else next[k] = v;
+        }
+        return next;
+      }
+      return data;
+    }
+
+    const segments = eventPath.replace(/^\/+/, '').split('/');
+    const base = (root && typeof root === 'object') ? { ...root } : {};
+    let cursor = base;
+    for (let i = 0; i < segments.length - 1; i++) {
+      const seg = segments[i];
+      cursor[seg] = (cursor[seg] && typeof cursor[seg] === 'object') ? { ...cursor[seg] } : {};
+      cursor = cursor[seg];
+    }
+    const lastKey = segments[segments.length - 1];
+    if (isPatch && data && typeof data === 'object') {
+      const existing = (cursor[lastKey] && typeof cursor[lastKey] === 'object') ? { ...cursor[lastKey] } : {};
+      for (const [k, v] of Object.entries(data)) {
+        if (v === null) delete existing[k];
+        else existing[k] = v;
+      }
+      cursor[lastKey] = existing;
+    } else if (data === null) {
+      delete cursor[lastKey];
+    } else {
+      cursor[lastKey] = data;
+    }
+    return base;
+  }
+
+  function fbSubscribe(path, onSnapshot, onError) {
+    if (!ssoUser || !ssoUser.jwtToken) return () => {};
+    const url = `${FIREBASE_DB_URL}/${path}.json?auth=${encodeURIComponent(ssoUser.jwtToken)}`;
+    let cache = null;
+    const es = new EventSource(url);
+
+    es.addEventListener('put', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        cache = applySseValue(cache, payload.path, payload.data, false);
+        onSnapshot(cache);
+      } catch (err) {
+        console.error(`Errore SSE put (${path}):`, err);
+      }
+    });
+
+    es.addEventListener('patch', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        cache = applySseValue(cache, payload.path, payload.data, true);
+        onSnapshot(cache);
+      } catch (err) {
+        console.error(`Errore SSE patch (${path}):`, err);
+      }
+    });
+
+    es.addEventListener('auth_revoked', () => {
+      es.close();
+      handleSessionExpired();
+    });
+
+    es.addEventListener('cancel', () => {
+      es.close();
+      showOnlineFeedback(I18N[currentLang].onlinePermissionError, true);
+      if (onError) onError(new Error('PERMISSION_DENIED'));
+    });
+
+    es.onerror = (err) => {
+      if (onError) onError(err);
+    };
+
+    return () => {
+      try { es.close(); } catch {}
+    };
+  }
+
+  function handleSessionExpired() {
+    stopOnlineServices();
+    showOnlineFeedback(I18N[currentLang].onlineSessionExpired, true);
+  }
+
   // --- INTEGRAZIONE SHAREDLOGIN (SSO + FIREBASE RTDB) ---
   function initSharedLoginAuth() {
     // Ripristina eventuale utente SSO salvato nella sessione corrente del tab
@@ -1404,7 +1760,7 @@
       const cached = sessionStorage.getItem(SESSION_SSO_USER_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed && parsed.username) {
+        if (parsed && parsed.username && parsed.jwtToken) {
           ssoUser = parsed;
           renderSsoGreeting();
         }
@@ -1414,6 +1770,7 @@
     }
 
     window.addEventListener('message', handleSharedLoginMessage);
+    window.addEventListener('pagehide', cleanupPresenceOnExit);
 
     // Handshake verso SharedLogin: segnala che la pagina è pronta a ricevere auth_data
     if (window.opener) {
@@ -1443,7 +1800,7 @@
       }
     }
 
-    if (ssoAuthHandled && ssoUser && ssoUser.uId === uId) return;
+    if (ssoAuthHandled && ssoUser && ssoUser.uId === uId && ssoUser.jwtToken === jwtToken) return;
     ssoAuthHandled = true;
 
     await fetchFirebaseUserProfile(uId, jwtToken);
@@ -1451,18 +1808,30 @@
 
   async function fetchFirebaseUserProfile(uId, jwtToken) {
     try {
-      const url = `${FIREBASE_DB_URL}/userProfiles/${encodeURIComponent(uId)}.json?auth=${encodeURIComponent(jwtToken)}`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+      const profileUrl = `${FIREBASE_DB_URL}/userProfiles/${encodeURIComponent(uId)}.json?auth=${encodeURIComponent(jwtToken)}`;
+      const authUrl = `${FIREBASE_DB_URL}/userAuth/${encodeURIComponent(uId)}/role.json?auth=${encodeURIComponent(jwtToken)}`;
+      const [profileRes, roleRes] = await Promise.all([
+        fetch(profileUrl),
+        fetch(authUrl).catch(() => null)
+      ]);
+      if (!profileRes.ok) {
+        throw new Error(`HTTP ${profileRes.status}`);
       }
-      const profile = await response.json();
+      const profile = await profileRes.json();
+      let role = 'user';
+      if (roleRes && roleRes.ok) {
+        const parsedRole = await roleRes.json();
+        if (typeof parsedRole === 'string') role = parsedRole;
+      }
+
       if (profile && profile.username) {
         ssoUser = {
           uId,
           username: profile.username,
           sex: profile.sex || '',
-          icon: profile.icon || ''
+          icon: profile.icon || '',
+          role,
+          jwtToken
         };
         try {
           sessionStorage.setItem(SESSION_SSO_USER_KEY, JSON.stringify(ssoUser));
@@ -1478,20 +1847,104 @@
     }
   }
 
-  function isSsoAuthenticated() {
-    return Boolean(ssoUser && ssoUser.username);
-  }
-
   function onSsoUserAuthenticated() {
     if (!isSsoAuthenticated()) return;
     preferLocalMode = false;
+    startOnlineServices();
     renderOnlineLobby();
-    // Se l'utente era sulla schermata di creazione giocatori o setup iniziale, passa subito alla lobby online
+
     const isInActiveGame = !document.getElementById('view-game').classList.contains('hidden');
     const isInStats = !document.getElementById('view-stats').classList.contains('hidden');
-    if (!isInActiveGame && !isInStats) {
+    if (!isInActiveGame && !isInStats && !isInOnlineGame()) {
       showView('online');
     }
+  }
+
+  // --- PRESENZA ONLINE (HEARTBEAT + SSE) ---
+  function startOnlineServices() {
+    if (!isSsoAuthenticated()) return;
+    if (onlineServicesStarted) {
+      stopOnlineServices();
+    }
+    onlineServicesStarted = true;
+
+    // 1. Scrive presenza iniziale e avvia heartbeat periodico
+    void updateMyPresence(isInOnlineGame() ? 'in_game' : 'available', onlineGameId);
+    heartbeatIntervalId = setInterval(() => {
+      void updateMyPresence(isInOnlineGame() ? 'in_game' : 'available', onlineGameId);
+    }, PRESENCE_HEARTBEAT_MS);
+
+    // 2. Timer locale per rimuovere dalla UI utenti il cui heartbeat è scaduto
+    presenceUiIntervalId = setInterval(() => {
+      rebuildOnlinePlayersList();
+      renderOnlineLobby();
+    }, 15000);
+
+    // 3. Stream real-time presenze online
+    unsubPresence = fbSubscribe(`${IMPICCATO_BASE_PATH}/presence`, (snapshot) => {
+      presenceRawMap = (snapshot && typeof snapshot === 'object') ? snapshot : {};
+      rebuildOnlinePlayersList();
+      renderOnlineLobby();
+    });
+
+    // 4. Stream real-time inviti in arrivo per me
+    unsubIncomingInvites = fbSubscribe(
+      `${IMPICCATO_BASE_PATH}/invites/${encodeURIComponent(ssoUser.uId)}`,
+      handleIncomingInvitesSnapshot
+    );
+  }
+
+  function stopOnlineServices() {
+    onlineServicesStarted = false;
+    if (heartbeatIntervalId) { clearInterval(heartbeatIntervalId); heartbeatIntervalId = null; }
+    if (presenceUiIntervalId) { clearInterval(presenceUiIntervalId); presenceUiIntervalId = null; }
+    if (unsubPresence) { unsubPresence(); unsubPresence = null; }
+    if (unsubIncomingInvites) { unsubIncomingInvites(); unsubIncomingInvites = null; }
+    if (unsubOutgoingInvite) { unsubOutgoingInvite(); unsubOutgoingInvite = null; }
+    if (unsubOnlineGame) { unsubOnlineGame(); unsubOnlineGame = null; }
+    if (outgoingInviteTimeoutId) { clearTimeout(outgoingInviteTimeoutId); outgoingInviteTimeoutId = null; }
+  }
+
+  async function updateMyPresence(status = 'available', gameId = null) {
+    if (!isSsoAuthenticated()) return;
+    try {
+      await fbRequest(
+        `${IMPICCATO_BASE_PATH}/presence/${encodeURIComponent(ssoUser.uId)}`,
+        'PUT',
+        {
+          username: ssoUser.username,
+          status,
+          lastSeen: Date.now(),
+          currentGameId: gameId || null
+        }
+      );
+    } catch (error) {
+      console.error('Errore aggiornamento presenza:', error);
+    }
+  }
+
+  function cleanupPresenceOnExit() {
+    if (!isSsoAuthenticated()) return;
+    try {
+      const url = `${FIREBASE_DB_URL}/${IMPICCATO_BASE_PATH}/presence/${encodeURIComponent(ssoUser.uId)}.json?auth=${encodeURIComponent(ssoUser.jwtToken)}`;
+      fetch(url, { method: 'DELETE', keepalive: true }).catch(() => {});
+    } catch {
+      // ignora errori in uscita
+    }
+  }
+
+  function rebuildOnlinePlayersList() {
+    const now = Date.now();
+    onlinePlayers = Object.entries(presenceRawMap || {})
+      .filter(([, entry]) => entry && entry.username && typeof entry.lastSeen === 'number' && (now - entry.lastSeen) < PRESENCE_ONLINE_TTL_MS)
+      .map(([uid, entry]) => ({
+        uId: uid,
+        username: entry.username,
+        status: entry.status || 'available',
+        lastSeen: entry.lastSeen,
+        currentGameId: entry.currentGameId || null
+      }))
+      .sort((a, b) => a.username.localeCompare(b.username));
   }
 
   function renderOnlineLobby() {
@@ -1510,9 +1963,8 @@
       meCard.classList.add('hidden');
     }
 
-    // Esclude se stessi dalla lista sfidanti (quando arriveranno i dati reali da Firebase)
     const others = onlinePlayers.filter(
-      p => !ssoUser || (p.uId !== ssoUser.uId && p.username !== ssoUser.username)
+      p => !ssoUser || p.uId !== ssoUser.uId
     );
 
     const totalOnline = others.length + (isSsoAuthenticated() ? 1 : 0);
@@ -1562,7 +2014,7 @@
       const actionBtn = document.createElement('button');
       actionBtn.type = 'button';
       actionBtn.className = `btn btn-challenge ${isBusy ? 'btn-secondary' : 'btn-primary'}`;
-      actionBtn.disabled = isBusy;
+      actionBtn.disabled = isBusy || Boolean(currentOutgoingInvite);
       actionBtn.textContent = isBusy ? t.onlineBusyBtn : t.onlineChallengeBtn;
       if (!isBusy) {
         actionBtn.onclick = () => challengeOnlinePlayer(player);
@@ -1573,31 +2025,509 @@
     });
   }
 
-  function showOnlineFeedback(message) {
+  function showOnlineFeedback(message, isError = false) {
     const el = document.getElementById('online-feedback');
     if (!el) return;
     el.textContent = message;
+    el.classList.toggle('error', isError);
     el.classList.remove('hidden');
     if (onlineFeedbackTimeoutId) clearTimeout(onlineFeedbackTimeoutId);
     onlineFeedbackTimeoutId = setTimeout(() => {
       el.classList.add('hidden');
-    }, 3500);
+    }, isError ? 6000 : 3500);
   }
 
-  function challengeOnlinePlayer(player) {
-    // TODO: implementare creazione sfida su Firebase Realtime Database
+  async function refreshOnlinePlayers() {
+    if (!isSsoAuthenticated()) return;
+    try {
+      await updateMyPresence(isInOnlineGame() ? 'in_game' : 'available', onlineGameId);
+      const snapshot = await fbRequest(`${IMPICCATO_BASE_PATH}/presence`, 'GET');
+      presenceRawMap = (snapshot && typeof snapshot === 'object') ? snapshot : {};
+      rebuildOnlinePlayersList();
+      renderOnlineLobby();
+      showOnlineFeedback(I18N[currentLang].onlineRefreshPlaceholder);
+    } catch (error) {
+      console.error('Errore refresh presenze:', error);
+    }
+  }
+
+  // --- SISTEMA INVITI (ACCETTA / RIFIUTA / ANNULLA) ---
+  function handleIncomingInvitesSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object') {
+      closeIncomingInviteModal();
+      return;
+    }
+
+    const now = Date.now();
+    const pendingEntries = Object.entries(snapshot)
+      .filter(([, inv]) => inv && inv.status === 'pending' && inv.fromUid && inv.fromUid !== ssoUser.uId && (now - (inv.createdAt || 0)) < INVITE_TTL_MS)
+      .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+    // Pulisce vecchi inviti scaduti o chiusi in background
+    Object.entries(snapshot).forEach(([invId, inv]) => {
+      if (!inv) return;
+      const isExpired = (now - (inv.createdAt || 0)) >= INVITE_TTL_MS;
+      if (isExpired && inv.status === 'pending') {
+        void fbRequest(`${IMPICCATO_BASE_PATH}/invites/${encodeURIComponent(ssoUser.uId)}/${encodeURIComponent(invId)}`, 'DELETE').catch(() => {});
+      }
+    });
+
+    if (pendingEntries.length === 0 || isInOnlineGame()) {
+      closeIncomingInviteModal();
+      return;
+    }
+
+    const [inviteId, inv] = pendingEntries[0];
+    currentIncomingInvite = { inviteId, ...inv };
+    openIncomingInviteModal(currentIncomingInvite);
+  }
+
+  function openIncomingInviteModal(invite) {
     const t = I18N[currentLang];
-    showOnlineFeedback(t.onlineChallengePlaceholder(player.username));
+    document.getElementById('modal-invite-title').textContent = t.onlineInviteTitle;
+    document.getElementById('modal-invite-desc').textContent = t.onlineInviteDesc(invite.fromUsername);
+    document.getElementById('btn-accept-invite').textContent = t.btnAcceptInvite;
+    document.getElementById('btn-decline-invite').textContent = t.btnDeclineInvite;
+    document.getElementById('modal-incoming-invite').classList.remove('hidden');
   }
 
-  function refreshOnlinePlayers() {
-    // TODO: collegare lettura / listener real-time presenze da Firebase RTDB
+  function closeIncomingInviteModal() {
+    currentIncomingInvite = null;
+    document.getElementById('modal-incoming-invite').classList.add('hidden');
+  }
+
+  async function acceptIncomingInvite() {
+    if (!currentIncomingInvite || !isSsoAuthenticated()) return;
+    const invite = { ...currentIncomingInvite };
+    closeIncomingInviteModal();
+    preferLocalMode = false;
+
+    const newGameId = generatePushId('game');
+    const initialGame = {
+      status: 'setup',
+      players: {
+        setterUid: invite.fromUid,
+        setterName: invite.fromUsername,
+        guesserUid: ssoUser.uId,
+        guesserName: ssoUser.username
+      },
+      config: null,
+      secretWord: '',
+      guessedLetters: {},
+      errors: 0,
+      startedAt: null,
+      winner: null,
+      guesserWon: null,
+      timedOut: false,
+      abandonedBy: null,
+      rematchGameId: null
+    };
+
+    try {
+      await fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(newGameId)}`, 'PUT', initialGame);
+      await fbRequest(
+        `${IMPICCATO_BASE_PATH}/invites/${encodeURIComponent(ssoUser.uId)}/${encodeURIComponent(invite.inviteId)}`,
+        'PATCH',
+        { status: 'accepted', gameId: newGameId }
+      );
+      joinOnlineGame(newGameId);
+    } catch (error) {
+      console.error('Errore accettazione sfida:', error);
+      showOnlineFeedback(I18N[currentLang].onlineInviteError, true);
+    }
+  }
+
+  async function declineIncomingInvite() {
+    if (!currentIncomingInvite || !isSsoAuthenticated()) return;
+    const invite = { ...currentIncomingInvite };
+    closeIncomingInviteModal();
+    try {
+      await fbRequest(
+        `${IMPICCATO_BASE_PATH}/invites/${encodeURIComponent(ssoUser.uId)}/${encodeURIComponent(invite.inviteId)}`,
+        'PATCH',
+        { status: 'declined' }
+      );
+    } catch (error) {
+      console.error('Errore rifiuto sfida:', error);
+    }
+  }
+
+  async function challengeOnlinePlayer(player) {
+    if (!isSsoAuthenticated() || !player || currentOutgoingInvite) return;
+    const inviteId = generatePushId('inv');
+    const invitePath = `${IMPICCATO_BASE_PATH}/invites/${encodeURIComponent(player.uId)}/${encodeURIComponent(inviteId)}`;
+
+    const payload = {
+      fromUid: ssoUser.uId,
+      fromUsername: ssoUser.username,
+      toUid: player.uId,
+      toUsername: player.username,
+      status: 'pending',
+      createdAt: Date.now(),
+      gameId: null
+    };
+
+    try {
+      await fbRequest(invitePath, 'PUT', payload);
+      currentOutgoingInvite = { inviteId, toUid: player.uId, toUsername: player.username, path: invitePath };
+      openOutgoingInviteModal(player.username);
+      renderOnlineLobby();
+
+      unsubOutgoingInvite = fbSubscribe(invitePath, (inv) => {
+        if (!inv) {
+          closeOutgoingInviteModal();
+          return;
+        }
+        if (inv.status === 'accepted' && inv.gameId) {
+          const acceptedGameId = inv.gameId;
+          const cleanupPath = invitePath;
+          closeOutgoingInviteModal();
+          void fbRequest(cleanupPath, 'DELETE').catch(() => {});
+          joinOnlineGame(acceptedGameId);
+        } else if (inv.status === 'declined') {
+          const targetName = player.username;
+          const cleanupPath = invitePath;
+          closeOutgoingInviteModal();
+          void fbRequest(cleanupPath, 'DELETE').catch(() => {});
+          showOnlineFeedback(I18N[currentLang].onlineInviteDeclined(targetName));
+        }
+      });
+
+      outgoingInviteTimeoutId = setTimeout(() => {
+        if (currentOutgoingInvite && currentOutgoingInvite.inviteId === inviteId) {
+          const targetName = player.username;
+          void cancelOutgoingInvite(true);
+          showOnlineFeedback(I18N[currentLang].onlineInviteTimeout(targetName));
+        }
+      }, OUTGOING_INVITE_TIMEOUT_MS);
+    } catch (error) {
+      console.error('Errore invio sfida:', error);
+      showOnlineFeedback(I18N[currentLang].onlineInviteError, true);
+    }
+  }
+
+  function openOutgoingInviteModal(targetUsername) {
+    const t = I18N[currentLang];
+    document.getElementById('modal-outgoing-title').textContent = t.onlineOutgoingTitle;
+    document.getElementById('modal-outgoing-desc').textContent = t.onlineOutgoingDesc(targetUsername);
+    document.getElementById('btn-cancel-invite').textContent = t.btnCancelInvite;
+    document.getElementById('modal-outgoing-invite').classList.remove('hidden');
+  }
+
+  function closeOutgoingInviteModal() {
+    if (unsubOutgoingInvite) { unsubOutgoingInvite(); unsubOutgoingInvite = null; }
+    if (outgoingInviteTimeoutId) { clearTimeout(outgoingInviteTimeoutId); outgoingInviteTimeoutId = null; }
+    currentOutgoingInvite = null;
+    document.getElementById('modal-outgoing-invite').classList.add('hidden');
     renderOnlineLobby();
-    showOnlineFeedback(I18N[currentLang].onlineRefreshPlaceholder);
+  }
+
+  async function cancelOutgoingInvite(silent = false) {
+    if (!currentOutgoingInvite) return;
+    const path = currentOutgoingInvite.path;
+    closeOutgoingInviteModal();
+    try {
+      await fbRequest(path, 'DELETE');
+    } catch (error) {
+      if (!silent) console.error('Errore annullamento invito:', error);
+    }
+  }
+
+  // --- PARTITA ONLINE (SETUP ASIMMETRICO + GIOCO LIVE + STORICO + RIVINCITA) ---
+  function joinOnlineGame(gameId) {
+    if (unsubOnlineGame) { unsubOnlineGame(); unsubOnlineGame = null; }
+    stopGameTimer();
+    closeIncomingInviteModal();
+    closeOutgoingInviteModal();
+
+    onlineGameId = gameId;
+    onlineGameData = null;
+    onlineGameHistorySavedId = null;
+    preferLocalMode = false;
+
+    void updateMyPresence('in_game', gameId);
+
+    unsubOnlineGame = fbSubscribe(
+      `${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(gameId)}`,
+      handleOnlineGameSnapshot
+    );
+  }
+
+  function handleOnlineGameSnapshot(game) {
+    if (!game || typeof game !== 'object') return;
+    onlineGameData = game;
+
+    // Se è partita una rivincita, segui automaticamente la nuova partita!
+    if (game.rematchGameId && game.rematchGameId !== onlineGameId) {
+      joinOnlineGame(game.rematchGameId);
+      return;
+    }
+
+    const t = I18N[currentLang];
+    const players = game.players || {};
+    const amSetter = players.setterUid === ssoUser.uId;
+
+    if (game.status === 'setup') {
+      stopGameTimer();
+      if (amSetter) {
+        configureSetupViewForOnline(players);
+        showView('setup');
+      } else {
+        document.getElementById('online-wait-title').textContent = t.onlineWaitTitle;
+        document.getElementById('online-wait-desc').textContent = t.onlineWaitDesc(players.setterName || '');
+        document.getElementById('btn-wait-leave').textContent = t.btnLeaveGame;
+        showView('online-wait');
+      }
+      return;
+    }
+
+    if (game.status === 'playing' || game.status === 'finished' || game.status === 'abandoned') {
+      syncLocalBoardFromOnlineGame(game);
+      if (document.getElementById('view-game').classList.contains('hidden')) {
+        showView('game');
+      }
+      if (game.status === 'finished') {
+        void saveOnlineMatchHistoryIfNeeded(onlineGameId, game);
+      }
+    }
+  }
+
+  function configureSetupViewForOnline(players) {
+    const t = I18N[currentLang];
+    document.getElementById('btn-manage-users').classList.add('hidden');
+    document.getElementById('local-vs-box').classList.add('hidden');
+    document.getElementById('online-setup-banner-text').textContent = t.onlineSetupBanner(players.guesserName || '');
+    document.getElementById('online-setup-banner').classList.remove('hidden');
+  }
+
+  function configureSetupViewForLocal() {
+    document.getElementById('btn-manage-users').classList.remove('hidden');
+    document.getElementById('local-vs-box').classList.remove('hidden');
+    document.getElementById('online-setup-banner').classList.add('hidden');
+  }
+
+  function computeHintIndices(secretWord, showEdges) {
+    return (secretWord || '').split(' ').map(w => {
+      const set = new Set();
+      if (showEdges && w.length >= 3) {
+        set.add(0);
+        set.add(w.length - 1);
+      }
+      return set;
+    });
+  }
+
+  function syncLocalBoardFromOnlineGame(game) {
+    const t = I18N[currentLang];
+    const players = game.players || {};
+    const cfg = game.config || {};
+    const amSetter = players.setterUid === ssoUser.uId;
+    const guessedObj = game.guessedLetters || {};
+    const guessedSet = new Set(Object.keys(guessedObj).filter(k => guessedObj[k] === true));
+
+    const timerEnabled = Boolean(cfg.timerEnabled);
+    const timerDuration = cfg.timerDuration || 60;
+    const startedAt = game.startedAt || Date.now();
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+    const remainingSec = timerEnabled ? Math.max(0, timerDuration - elapsedSec) : 0;
+
+    onlineGameStartedAt = startedAt;
+    onlineGameTimerDuration = timerDuration;
+
+    gameState = {
+      setter: players.setterName || '',
+      guesser: players.guesserName || '',
+      secretWord: game.secretWord || '',
+      maxAttempts: cfg.maxAttempts || 6,
+      errors: game.errors || 0,
+      guessedLetters: guessedSet,
+      hintIndicesByWord: computeHintIndices(game.secretWord || '', Boolean(cfg.showEdges)),
+      allowFullGuess: cfg.allowFullGuess !== false,
+      timerEnabled,
+      timeLeft: remainingSec,
+      timedOut: Boolean(game.timedOut),
+      isOver: game.status === 'finished' || game.status === 'abandoned',
+      guesserWon: Boolean(game.guesserWon),
+      lang: cfg.lang || currentLang
+    };
+
+    document.getElementById('lbl-guesser').textContent = gameState.guesser;
+    document.getElementById('lbl-errors').textContent = String(gameState.errors);
+    document.getElementById('lbl-max').textContent = String(gameState.maxAttempts);
+
+    // Banner spettatore per il setter
+    const specBanner = document.getElementById('online-spectator-banner');
+    if (amSetter && game.status === 'playing') {
+      specBanner.textContent = t.onlineSpectatorBanner(gameState.guesser, gameState.secretWord);
+      specBanner.classList.remove('hidden');
+    } else {
+      specBanner.classList.add('hidden');
+    }
+
+    // Input parola intera visibile solo al guesser mentre si gioca
+    const fullGuessContainer = document.getElementById('full-guess-container');
+    fullGuessContainer.classList.toggle('hidden', amSetter || !gameState.allowFullGuess || gameState.isOver);
+
+    // Pulsante abbandona partita visibile solo in online mentre la partita è in corso
+    const leaveBtn = document.getElementById('btn-game-leave');
+    leaveBtn.textContent = t.btnLeaveGame;
+    leaveBtn.classList.toggle('hidden', gameState.isOver);
+
+    // Aggiorna disegno omino
+    for (let i = 0; i < TOTAL_SVG_PARTS; i++) {
+      document.getElementById(`part-${i}`).classList.remove('visible');
+    }
+    updateHangmanDrawing();
+
+    // Aggiorna slot parola e tastiera (usando la lingua della parola scelta dal setter)
+    renderWordSlots(gameState.isOver && !gameState.guesserWon);
+    renderKeyboard(gameState.lang);
+
+    document.querySelectorAll('.key').forEach(btn => {
+      const letter = btn.textContent;
+      if (gameState.guessedLetters.has(letter)) {
+        btn.disabled = true;
+        btn.classList.add(gameState.secretWord.includes(letter) ? 'correct' : 'wrong');
+      } else if (amSetter || gameState.isOver) {
+        btn.disabled = true;
+      }
+    });
+
+    // Timer sincronizzato su startedAt
+    if (game.status === 'playing') {
+      document.getElementById('result-area').classList.add('hidden');
+      startGameTimer();
+    } else {
+      stopGameTimer();
+      document.getElementById('timer-badge').classList.remove('timer-danger');
+      if (game.status === 'abandoned') {
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-subtitle');
+        titleEl.textContent = t.onlineAbandonedTitle;
+        titleEl.className = 'result-title lose-text';
+        subEl.textContent = t.onlineAbandonedSub(game.abandonedBy || '');
+      } else {
+        updateResultBannerText();
+      }
+      document.getElementById('btn-next-round').classList.toggle('hidden', game.status === 'abandoned');
+      const backBtn = document.getElementById('btn-back-lobby');
+      backBtn.textContent = t.btnBackLobby;
+      backBtn.classList.remove('hidden');
+      document.getElementById('result-area').classList.remove('hidden');
+    }
+  }
+
+  async function saveOnlineMatchHistoryIfNeeded(gameId, game) {
+    if (!gameId || !game || onlineGameHistorySavedId === gameId) return;
+    onlineGameHistorySavedId = gameId;
+
+    const players = game.players || {};
+    const guesserWon = Boolean(game.guesserWon);
+    const winner = guesserWon ? players.guesserName : players.setterName;
+    const winnerUid = guesserWon ? players.guesserUid : players.setterUid;
+    const loser = guesserWon ? players.setterName : players.guesserName;
+    const loserUid = guesserWon ? players.setterUid : players.guesserUid;
+
+    const matchRecord = {
+      id: Date.now(),
+      winner,
+      winnerUid,
+      loser,
+      loserUid,
+      guesser: players.guesserName,
+      setter: players.setterName,
+      guesserWon,
+      timedOut: Boolean(game.timedOut),
+      word: game.secretWord,
+      errors: game.errors || 0,
+      maxAttempts: (game.config && game.config.maxAttempts) || 6,
+      date: new Date().toISOString()
+    };
+
+    try {
+      await fbRequest(`${IMPICCATO_BASE_PATH}/history/${encodeURIComponent(gameId)}`, 'PUT', matchRecord);
+    } catch (error) {
+      // Se l'altro client ha già salvato lo stesso gameId, la rule `!data.exists()` restituisce 403 innocuo: ignoriamo solo in quel caso
+      if (error.message !== 'PERMISSION_DENIED') {
+        console.error('Errore salvataggio storico online:', error);
+      }
+    }
+  }
+
+  async function startOnlineRematch() {
+    if (!isInOnlineGame() || !onlineGameData) return;
+    const oldGameId = onlineGameId;
+    const oldPlayers = onlineGameData.players || {};
+    const newGameId = generatePushId('game');
+
+    // Inverti i ruoli esattamente come nella versione offline
+    const nextGame = {
+      status: 'setup',
+      players: {
+        setterUid: oldPlayers.guesserUid,
+        setterName: oldPlayers.guesserName,
+        guesserUid: oldPlayers.setterUid,
+        guesserName: oldPlayers.setterName
+      },
+      config: null,
+      secretWord: '',
+      guessedLetters: {},
+      errors: 0,
+      startedAt: null,
+      winner: null,
+      guesserWon: null,
+      timedOut: false,
+      abandonedBy: null,
+      rematchGameId: null
+    };
+
+    try {
+      await fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(newGameId)}`, 'PUT', nextGame);
+      await fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(oldGameId)}`, 'PATCH', { rematchGameId: newGameId });
+      joinOnlineGame(newGameId);
+    } catch (error) {
+      console.error('Errore creazione rivincita:', error);
+    }
+  }
+
+  async function leaveOnlineGame() {
+    if (!isInOnlineGame()) {
+      returnToOnlineLobby();
+      return;
+    }
+    const leavingGameId = onlineGameId;
+    const currentStatus = onlineGameData ? onlineGameData.status : null;
+    if (currentStatus === 'setup' || currentStatus === 'playing') {
+      try {
+        await fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(leavingGameId)}`, 'PATCH', {
+          status: 'abandoned',
+          abandonedBy: ssoUser ? ssoUser.username : ''
+        });
+      } catch (error) {
+        console.error('Errore abbandono partita:', error);
+      }
+    }
+    returnToOnlineLobby();
+  }
+
+  function returnToOnlineLobby() {
+    stopGameTimer();
+    if (unsubOnlineGame) { unsubOnlineGame(); unsubOnlineGame = null; }
+    onlineGameId = null;
+    onlineGameData = null;
+    onlineGameHistorySavedId = null;
+    configureSetupViewForLocal();
+    document.getElementById('online-spectator-banner').classList.add('hidden');
+    document.getElementById('btn-game-leave').classList.add('hidden');
+    document.getElementById('btn-back-lobby').classList.add('hidden');
+    document.getElementById('btn-next-round').classList.remove('hidden');
+    void updateMyPresence('available', null);
+    showView('online');
   }
 
   function switchToLocalMode() {
     preferLocalMode = true;
+    configureSetupViewForLocal();
     if (users.length < 2) {
       openUserManager(true);
     } else {
@@ -1643,6 +2573,7 @@
     document.addEventListener('keydown', handlePhysicalKeydown);
 
     if (isSsoAuthenticated() && !preferLocalMode) {
+      startOnlineServices();
       renderOnlineLobby();
       showView('online');
     } else if (users.length < 2) {
@@ -1663,17 +2594,21 @@
       renderStats();
     }
     if (!document.getElementById('view-game').classList.contains('hidden')) {
-      renderKeyboard();
-      gameState.guessedLetters.forEach(letter => {
-        const btn = document.getElementById(`key-${letter}`);
-        if (btn) {
-          btn.disabled = true;
-          btn.classList.add(gameState.secretWord.includes(letter) ? 'correct' : 'wrong');
+      if (isInOnlineGame() && onlineGameData) {
+        syncLocalBoardFromOnlineGame(onlineGameData);
+      } else {
+        renderKeyboard();
+        gameState.guessedLetters.forEach(letter => {
+          const btn = document.getElementById(`key-${letter}`);
+          if (btn) {
+            btn.disabled = true;
+            btn.classList.add(gameState.secretWord.includes(letter) ? 'correct' : 'wrong');
+          }
+        });
+        if (gameState.isOver) {
+          document.querySelectorAll('.key').forEach(k => k.disabled = true);
+          updateResultBannerText();
         }
-      });
-      if (gameState.isOver) {
-        document.querySelectorAll('.key').forEach(k => k.disabled = true);
-        updateResultBannerText();
       }
     }
   }
@@ -1782,29 +2717,47 @@
     }
 
     if (viewName === 'setup') {
-      if (isSsoAuthenticated() && !preferLocalMode) {
+      if (isInOnlineGame() && onlineGameData) {
+        if (onlineGameData.status === 'setup') {
+          if (isMyOnlineRole('setter')) {
+            configureSetupViewForOnline(onlineGameData.players || {});
+          } else {
+            viewName = 'online-wait';
+          }
+        } else {
+          viewName = 'game';
+        }
+      } else if (isSsoAuthenticated() && !preferLocalMode) {
         viewName = 'online';
       } else if (users.length < 2) {
         openUserManager(true);
         return;
       } else {
+        configureSetupViewForLocal();
         populatePlayerSelects();
       }
     }
 
-    ['online', 'users', 'setup', 'game', 'stats'].forEach(v => {
+    ['online', 'online-wait', 'users', 'setup', 'game', 'stats'].forEach(v => {
       document.getElementById(`view-${v}`).classList.add('hidden');
     });
     document.getElementById(`view-${viewName}`).classList.remove('hidden');
 
-    document.getElementById('nav-play').classList.toggle('active', viewName === 'online' || viewName === 'setup' || viewName === 'game');
+    document.getElementById('nav-play').classList.toggle(
+      'active',
+      viewName === 'online' || viewName === 'online-wait' || viewName === 'setup' || viewName === 'game'
+    );
     document.getElementById('nav-stats').classList.toggle('active', viewName === 'stats');
 
     if (viewName === 'online') {
       renderOnlineLobby();
     }
     if (viewName === 'stats') {
-      renderStats();
+      if (isOnlineMode()) {
+        void loadAndRenderOnlineStats();
+      } else {
+        renderStats();
+      }
     }
   }
 
@@ -1966,14 +2919,15 @@
     }
   }
 
-  function normalizeWord(raw) {
+  function normalizeWord(raw, langOverride = null) {
     let cleaned = raw
       .trim()
       .toUpperCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
 
-    if (currentLang === 'el') {
+    const targetLang = langOverride || currentLang;
+    if (targetLang === 'el') {
       cleaned = cleaned
         .replace(/ς/g, 'Σ')
         .replace(/[^Α-Ω\s]/g, '');
@@ -2017,6 +2971,31 @@
     wordInput.type = 'password';
     document.getElementById('toggle-word-btn').textContent = '👁️';
 
+    // Modalità ONLINE: il setter invia parola e config su Firebase per avviare il round per entrambi
+    if (isInOnlineGame() && isMyOnlineRole('setter')) {
+      void fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(onlineGameId)}`, 'PATCH', {
+        status: 'playing',
+        config: {
+          lang: currentLang,
+          maxAttempts,
+          fixedLengthEnabled: isFixedLength,
+          fixedLength: targetLength,
+          showEdges,
+          allowFullGuess,
+          timerEnabled,
+          timerDuration
+        },
+        secretWord: cleanWord,
+        guessedLetters: {},
+        errors: 0,
+        startedAt: Date.now(),
+        winner: null,
+        guesserWon: null,
+        timedOut: false
+      }).catch(err => console.error('Errore avvio round online:', err));
+      return;
+    }
+
     const words = cleanWord.split(' ');
     const hintIndicesByWord = words.map(w => {
       const set = new Set();
@@ -2042,6 +3021,11 @@
       isOver: false,
       guesserWon: false
     };
+
+    document.getElementById('online-spectator-banner').classList.add('hidden');
+    document.getElementById('btn-game-leave').classList.add('hidden');
+    document.getElementById('btn-back-lobby').classList.add('hidden');
+    document.getElementById('btn-next-round').classList.remove('hidden');
 
     setupGameBoard();
     showView('game');
@@ -2085,13 +3069,30 @@
         return;
       }
 
-      gameState.timeLeft--;
+      if (isInOnlineGame() && onlineGameStartedAt) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - onlineGameStartedAt) / 1000));
+        gameState.timeLeft = Math.max(0, onlineGameTimerDuration - elapsed);
+      } else {
+        gameState.timeLeft--;
+      }
       updateTimerDisplay();
 
       if (gameState.timeLeft <= 0) {
         stopGameTimer();
-        gameState.timedOut = true;
-        endGame(false);
+        if (isInOnlineGame()) {
+          // Il guesser chiude la partita per timeout su Firebase (evita scritture doppie)
+          if (isMyOnlineRole('guesser')) {
+            void fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(onlineGameId)}`, 'PATCH', {
+              status: 'finished',
+              guesserWon: false,
+              timedOut: true,
+              winner: gameState.setter
+            }).catch(err => console.error('Errore timeout partita online:', err));
+          }
+        } else {
+          gameState.timedOut = true;
+          endGame(false);
+        }
       }
     }, 1000);
   }
@@ -2158,10 +3159,11 @@
     });
   }
 
-  function renderKeyboard() {
+  function renderKeyboard(langOverride = null) {
     const kb = document.getElementById('keyboard');
     kb.innerHTML = '';
-    const rows = KEYBOARDS[currentLang] || KEYBOARDS.it;
+    const kbLang = langOverride || currentLang;
+    const rows = KEYBOARDS[kbLang] || KEYBOARDS.it;
 
     rows.forEach(rowLetters => {
       const rowDiv = document.createElement('div');
@@ -2183,6 +3185,7 @@
   function handlePhysicalKeydown(e) {
     if (document.getElementById('view-game').classList.contains('hidden')) return;
     if (gameState.isOver) return;
+    if (isInOnlineGame() && !isMyOnlineRole('guesser')) return;
 
     if (document.activeElement && document.activeElement.id === 'full-guess-input') {
       if (e.key === 'Enter') {
@@ -2194,9 +3197,10 @@
 
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-    const normalized = normalizeWord(e.key);
+    const activeLang = (isInOnlineGame() && gameState.lang) ? gameState.lang : currentLang;
+    const normalized = normalizeWord(e.key, activeLang);
     if (normalized.length === 1) {
-      const rows = KEYBOARDS[currentLang] || KEYBOARDS.it;
+      const rows = KEYBOARDS[activeLang] || KEYBOARDS.it;
       const validLetters = rows.flat();
       if (validLetters.includes(normalized)) {
         e.preventDefault();
@@ -2205,8 +3209,52 @@
     }
   }
 
+  function isWordCompletelyGuessed(secretWord, guessedSet, hintIndicesByWord) {
+    const words = secretWord.split(' ');
+    return words.every((word, wIdx) => {
+      const hintSet = hintIndicesByWord[wIdx] || new Set();
+      for (let cIdx = 0; cIdx < word.length; cIdx++) {
+        if (!hintSet.has(cIdx) && !guessedSet.has(word[cIdx])) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }
+
   function handleGuess(letter) {
     if (gameState.isOver || gameState.guessedLetters.has(letter)) return;
+    if (isInOnlineGame() && !isMyOnlineRole('guesser')) return;
+
+    if (isInOnlineGame()) {
+      const nextGuessed = new Set(gameState.guessedLetters);
+      nextGuessed.add(letter);
+      const isCorrect = gameState.secretWord.includes(letter);
+      const nextErrors = isCorrect ? gameState.errors : gameState.errors + 1;
+      const won = isCorrect && isWordCompletelyGuessed(gameState.secretWord, nextGuessed, gameState.hintIndicesByWord);
+      const lost = !isCorrect && nextErrors >= gameState.maxAttempts;
+
+      const guessedObj = {};
+      nextGuessed.forEach(l => { guessedObj[l] = true; });
+
+      const patch = {
+        guessedLetters: guessedObj,
+        errors: nextErrors
+      };
+      if (won) {
+        patch.status = 'finished';
+        patch.guesserWon = true;
+        patch.winner = gameState.guesser;
+      } else if (lost) {
+        patch.status = 'finished';
+        patch.guesserWon = false;
+        patch.winner = gameState.setter;
+      }
+
+      void fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(onlineGameId)}`, 'PATCH', patch)
+        .catch(err => console.error('Errore invio mossa online:', err));
+      return;
+    }
 
     gameState.guessedLetters.add(letter);
     const btn = document.getElementById(`key-${letter}`);
@@ -2224,11 +3272,39 @@
 
   function handleFullWordGuess() {
     if (gameState.isOver || !gameState.allowFullGuess) return;
+    if (isInOnlineGame() && !isMyOnlineRole('guesser')) return;
     const input = document.getElementById('full-guess-input');
-    const attempt = normalizeWord(input.value);
+    const activeLang = (isInOnlineGame() && gameState.lang) ? gameState.lang : currentLang;
+    const attempt = normalizeWord(input.value, activeLang);
     if (!attempt) return;
 
     input.value = '';
+
+    if (isInOnlineGame()) {
+      if (attempt === gameState.secretWord) {
+        const guessedObj = {};
+        gameState.guessedLetters.forEach(l => { guessedObj[l] = true; });
+        gameState.secretWord.replace(/\s/g, '').split('').forEach(l => { guessedObj[l] = true; });
+        void fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(onlineGameId)}`, 'PATCH', {
+          guessedLetters: guessedObj,
+          status: 'finished',
+          guesserWon: true,
+          winner: gameState.guesser
+        }).catch(err => console.error('Errore soluzione parola online:', err));
+      } else {
+        const nextErrors = gameState.errors + 1;
+        const lost = nextErrors >= gameState.maxAttempts;
+        const patch = { errors: nextErrors };
+        if (lost) {
+          patch.status = 'finished';
+          patch.guesserWon = false;
+          patch.winner = gameState.setter;
+        }
+        void fbRequest(`${IMPICCATO_BASE_PATH}/games/${encodeURIComponent(onlineGameId)}`, 'PATCH', patch)
+          .catch(err => console.error('Errore errore parola online:', err));
+      }
+      return;
+    }
 
     if (attempt === gameState.secretWord) {
       gameState.secretWord.replace(/\s/g, '').split('').forEach(l => gameState.guessedLetters.add(l));
@@ -2334,21 +3410,57 @@
   }
 
   function prepareNextRound() {
+    if (isInOnlineGame()) {
+      void startOnlineRematch();
+      return;
+    }
     swapPlayers();
     showView('setup');
   }
 
-  // --- STATISTICHE E STORICO ---
+  // --- STATISTICHE E STORICO (OFFLINE E ONLINE) ---
+  async function loadAndRenderOnlineStats() {
+    try {
+      const snapshot = await fbRequest(`${IMPICCATO_BASE_PATH}/history`, 'GET');
+      if (snapshot && typeof snapshot === 'object') {
+        onlineHistory = Object.values(snapshot)
+          .filter(m => m && m.winner && m.loser)
+          .sort((a, b) => (b.id || 0) - (a.id || 0));
+      } else {
+        onlineHistory = [];
+      }
+    } catch (error) {
+      console.error('Errore caricamento storico online:', error);
+    }
+    renderStats();
+  }
+
   function renderStats() {
     const t = I18N[currentLang];
+    const online = isOnlineMode();
+    const activeHistory = online ? onlineHistory : history;
+
+    const modeBadge = document.getElementById('stats-mode-badge');
+    if (modeBadge) {
+      modeBadge.textContent = online ? t.statsModeOnline : t.statsModeLocal;
+      modeBadge.classList.toggle('hidden', !isSsoAuthenticated());
+    }
+
+    const clearBtn = document.getElementById('btn-clear-history');
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', online && ssoUser && ssoUser.role !== 'admin');
+    }
+
     const tbody = document.getElementById('stats-tbody');
     const statsMap = {};
 
-    users.forEach(u => {
-      statsMap[u] = { wins: 0, losses: 0 };
-    });
+    if (!online) {
+      users.forEach(u => {
+        statsMap[u] = { wins: 0, losses: 0 };
+      });
+    }
 
-    history.forEach(match => {
+    activeHistory.forEach(match => {
       if (!statsMap[match.winner]) statsMap[match.winner] = { wins: 0, losses: 0 };
       if (!statsMap[match.loser]) statsMap[match.loser] = { wins: 0, losses: 0 };
       statsMap[match.winner].wins++;
@@ -2372,7 +3484,7 @@
     }).join('');
 
     const historyList = document.getElementById('history-list');
-    if (history.length === 0) {
+    if (activeHistory.length === 0) {
       historyList.innerHTML = `<p class="sub">${t.noHistory}</p>`;
       return;
     }
@@ -2380,7 +3492,7 @@
     const localeMap = { it: 'it-IT', en: 'en-GB', el: 'el-GR' };
     const locale = localeMap[currentLang] || 'it-IT';
 
-    historyList.innerHTML = history.map(m => {
+    historyList.innerHTML = activeHistory.map(m => {
       const d = new Date(m.date);
       const dateStr = d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: '2-digit' }) +
                       ' ' + d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
@@ -2398,12 +3510,21 @@
     }).join('');
   }
 
-  function clearHistory() {
-    if (confirm(I18N[currentLang].confirmClearHistory)) {
-      history = [];
-      localStorage.removeItem(STORAGE_HISTORY_KEY);
-      renderStats();
+  async function clearHistory() {
+    if (!confirm(I18N[currentLang].confirmClearHistory)) return;
+    if (isOnlineMode()) {
+      try {
+        await fbRequest(`${IMPICCATO_BASE_PATH}/history`, 'DELETE');
+        onlineHistory = [];
+        renderStats();
+      } catch (error) {
+        console.error('Errore azzeramento storico online:', error);
+      }
+      return;
     }
+    history = [];
+    localStorage.removeItem(STORAGE_HISTORY_KEY);
+    renderStats();
   }
 
   function escapeHtml(str) {
