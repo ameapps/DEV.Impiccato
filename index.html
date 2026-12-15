@@ -604,6 +604,26 @@
       color: var(--muted);
       font-size: 0.78rem;
     }
+
+    /* Banner saluto utente SharedLogin */
+    .sso-welcome-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .sso-username {
+      color: var(--primary);
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -621,6 +641,10 @@
       <button id="nav-stats" class="icon-btn" onclick="showView('stats')">Classifica</button>
     </div>
   </header>
+
+  <div id="sso-welcome-banner" class="sso-welcome-banner hidden" aria-live="polite">
+    <span id="sso-welcome-text"></span>
+  </div>
 
   <!-- VIEW 1: REGISTRAZIONE PRIMO AVVIO / GESTIONE UTENTI -->
   <section id="view-users" class="card hidden">
@@ -869,6 +893,7 @@
       appTitle: '🪢 Impiccato',
       navPlay: 'Gioca',
       navStats: 'Classifica',
+      ssoGreetingPrefix: '👋 Ciao',
       usersTitleFirst: 'Benvenuti! Create i giocatori',
       usersTitleManage: 'Gestione Giocatori',
       usersDesc: 'Inserisci almeno 2 giocatori per iniziare a sfidarvi. Verranno salvati sul dispositivo.',
@@ -939,6 +964,7 @@
       appTitle: '🪢 Hangman',
       navPlay: 'Play',
       navStats: 'Leaderboard',
+      ssoGreetingPrefix: '👋 Hi',
       usersTitleFirst: 'Welcome! Create players',
       usersTitleManage: 'Manage Players',
       usersDesc: 'Add at least 2 players to start challenging each other. Saved locally on this device.',
@@ -1009,6 +1035,7 @@
       appTitle: '🪢 Κρεμάλα',
       navPlay: 'Παιχνίδι',
       navStats: 'Κατάταξη',
+      ssoGreetingPrefix: '👋 Γεια σου',
       usersTitleFirst: 'Καλώς ήρθατε! Δημιουργήστε παίκτες',
       usersTitleManage: 'Διαχείριση Παικτών',
       usersDesc: 'Προσθέστε τουλάχιστον 2 παίκτες για να ξεκινήσετε. Αποθηκεύονται στη συσκευή.',
@@ -1077,11 +1104,20 @@
     }
   };
 
+  const FIREBASE_DB_URL = 'https://amedevapps-47624-default-rtdb.europe-west1.firebasedatabase.app';
+  const ALLOWED_SSO_ORIGINS = [
+    'https://ameapps.github.io',
+    'http://localhost:4200'
+  ];
+  const SESSION_SSO_USER_KEY = 'impiccato_sso_user_v1';
+
   let currentLang = 'it';
   let users = [];
   let history = [];
   let isFirstUserSetup = false;
   let timerIntervalId = null;
+  let ssoUser = null;
+  let ssoAuthHandled = false;
 
   // Stato partita corrente
   let gameState = {
@@ -1100,6 +1136,105 @@
     guesserWon: false
   };
 
+  // --- INTEGRAZIONE SHAREDLOGIN (SSO + FIREBASE RTDB) ---
+  function initSharedLoginAuth() {
+    // Ripristina eventuale utente SSO salvato nella sessione corrente del tab
+    try {
+      const cached = sessionStorage.getItem(SESSION_SSO_USER_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.username) {
+          ssoUser = parsed;
+          renderSsoGreeting();
+        }
+      }
+    } catch {
+      // ignora errori sessionStorage
+    }
+
+    window.addEventListener('message', handleSharedLoginMessage);
+
+    // Handshake verso SharedLogin: segnala che la pagina è pronta a ricevere auth_data
+    if (window.opener) {
+      try {
+        window.opener.postMessage({ type: 'auth_ready' }, '*');
+      } catch {
+        // ignora se window.opener non è raggiungibile
+      }
+    }
+  }
+
+  async function handleSharedLoginMessage(event) {
+    if (!ALLOWED_SSO_ORIGINS.includes(event.origin)) return;
+    const data = event.data;
+    if (!data || typeof data !== 'object' || data.type !== 'auth_data') return;
+
+    const uId = data.uId || '';
+    const jwtToken = data.jwtToken || '';
+    if (!uId || !jwtToken) return;
+
+    // Conferma la ricezione a SharedLogin per interrompere i retry
+    if (event.source && typeof event.source.postMessage === 'function') {
+      try {
+        event.source.postMessage({ type: 'auth_ack' }, event.origin);
+      } catch {
+        // ignora errori di risposta
+      }
+    }
+
+    if (ssoAuthHandled && ssoUser && ssoUser.uId === uId) return;
+    ssoAuthHandled = true;
+
+    await fetchFirebaseUserProfile(uId, jwtToken);
+  }
+
+  async function fetchFirebaseUserProfile(uId, jwtToken) {
+    try {
+      const url = `${FIREBASE_DB_URL}/userProfiles/${encodeURIComponent(uId)}.json?auth=${encodeURIComponent(jwtToken)}`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const profile = await response.json();
+      if (profile && profile.username) {
+        ssoUser = {
+          uId,
+          username: profile.username,
+          sex: profile.sex || '',
+          icon: profile.icon || ''
+        };
+        try {
+          sessionStorage.setItem(SESSION_SSO_USER_KEY, JSON.stringify(ssoUser));
+        } catch {
+          // ignora errori sessionStorage
+        }
+        renderSsoGreeting();
+      }
+    } catch (error) {
+      console.error('Errore nel recupero del profilo utente da Firebase:', error);
+      ssoAuthHandled = false;
+    }
+  }
+
+  function renderSsoGreeting() {
+    const banner = document.getElementById('sso-welcome-banner');
+    const textEl = document.getElementById('sso-welcome-text');
+    if (!banner || !textEl) return;
+
+    if (!ssoUser || !ssoUser.username) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    const t = I18N[currentLang];
+    textEl.textContent = '';
+    const handle = document.createElement('span');
+    handle.className = 'sso-username';
+    handle.textContent = `@${ssoUser.username}`;
+    textEl.append(document.createTextNode(`${t.ssoGreetingPrefix} `), handle);
+    banner.classList.remove('hidden');
+  }
+
   // --- INIZIALIZZAZIONE ---
   function init() {
     users = JSON.parse(localStorage.getItem(STORAGE_USERS_KEY)) || [];
@@ -1113,6 +1248,7 @@
     toggleFixedLengthOption();
     toggleTimerOption();
     applyTranslations();
+    initSharedLoginAuth();
 
     document.addEventListener('keydown', handlePhysicalKeydown);
 
@@ -1183,6 +1319,7 @@
     document.getElementById('app-title').textContent = t.appTitle;
     document.getElementById('nav-play').textContent = t.navPlay;
     document.getElementById('nav-stats').textContent = t.navStats;
+    renderSsoGreeting();
 
     document.getElementById('users-title').textContent = isFirstUserSetup ? t.usersTitleFirst : t.usersTitleManage;
     document.getElementById('users-desc').textContent = t.usersDesc;
