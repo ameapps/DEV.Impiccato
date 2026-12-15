@@ -624,6 +624,179 @@
       color: var(--primary);
       font-weight: 700;
     }
+
+    /* Sezione Giocatori Online (UI) */
+    .online-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .online-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .online-count-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .status-dot.pulsing {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+      animation: pulseOnline 1.8s infinite;
+    }
+
+    .status-dot.busy {
+      background: var(--warning);
+    }
+
+    @keyframes pulseOnline {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .online-me-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .online-players-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .online-player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--card-light);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .online-player-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .online-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--card-light);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .online-avatar.me {
+      background: rgba(59, 130, 246, 0.22);
+      color: var(--primary);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+
+    .online-player-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .online-player-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .online-player-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .btn-challenge {
+      width: auto;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-challenge:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .online-empty {
+      text-align: center;
+      background: var(--bg);
+      border: 1px dashed var(--card-light);
+      border-radius: 12px;
+      padding: 20px 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .online-footer-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+      font-style: italic;
+    }
+
+    .online-feedback {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -646,13 +819,52 @@
     <span id="sso-welcome-text"></span>
   </div>
 
+  <!-- VIEW 0: LOBBY GIOCATORI ONLINE (quando autenticato da SharedLogin) -->
+  <section id="view-online" class="card hidden">
+    <div class="online-header">
+      <div class="online-title-wrap">
+        <h2 id="online-title">Giocatori online</h2>
+        <span class="online-count-badge">
+          <span class="status-dot pulsing"></span>
+          <span id="online-count-text">0 online</span>
+        </span>
+      </div>
+      <button id="btn-online-refresh" type="button" class="icon-btn" onclick="refreshOnlinePlayers()">↻</button>
+    </div>
+
+    <p class="sub" id="online-desc">Scegli un giocatore online da sfidare in tempo reale.</p>
+
+    <div id="online-me-card" class="online-me-card hidden">
+      <div class="online-player-info">
+        <div id="online-me-avatar" class="online-avatar me">?</div>
+        <div class="online-player-meta">
+          <span id="online-me-name" class="online-player-name">@utente</span>
+          <span class="online-player-status">
+            <span class="status-dot pulsing"></span>
+            <span id="online-me-status">Tu • Online</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div id="online-players-list" class="online-players-list"></div>
+
+    <div id="online-feedback" class="online-feedback hidden" aria-live="polite"></div>
+
+    <p id="online-demo-note" class="online-footer-note">Anteprima UI — sincronizzazione presenze Firebase in arrivo.</p>
+
+    <button id="btn-switch-local" type="button" class="btn btn-secondary" onclick="switchToLocalMode()">
+      Gioca in locale (stesso dispositivo)
+    </button>
+  </section>
+
   <!-- VIEW 1: REGISTRAZIONE PRIMO AVVIO / GESTIONE UTENTI -->
   <section id="view-users" class="card hidden">
     <h2 id="users-title">Crea i giocatori</h2>
     <p class="sub" id="users-desc">Inserisci almeno 2 giocatori per iniziare a sfidarvi. Verranno salvati sul dispositivo.</p>
     
     <div class="row">
-      <input type="text" id="new-user-name" placeholder="Nome giocatore (es. Jack)" maxlength="20">
+      <input type="text" id="new-user-name" placeholder="Nome giocatore (es. Jack)" maxlength="20" autocomplete="off">
       <button class="btn btn-primary" style="width: auto; padding: 12px 18px;" onclick="addUser()">+</button>
     </div>
 
@@ -894,6 +1106,19 @@
       navPlay: 'Gioca',
       navStats: 'Classifica',
       ssoGreetingPrefix: '👋 Ciao',
+      onlineTitle: 'Giocatori online',
+      onlineDesc: 'Scegli un giocatore online da sfidare in tempo reale.',
+      onlineCount: (n) => `${n} online`,
+      onlineMeStatus: 'Tu • Online',
+      onlineStatusAvailable: 'Disponibile',
+      onlineStatusInGame: 'In partita',
+      onlineChallengeBtn: 'Sfida',
+      onlineBusyBtn: 'Occupato',
+      onlineEmpty: 'Nessun altro giocatore online al momento.',
+      onlineDemoNote: 'Anteprima UI — backend presenze Firebase da implementare.',
+      onlineChallengePlaceholder: (name) => `Richiesta di sfida verso @${name} pronta (backend Firebase da collegare).`,
+      onlineRefreshPlaceholder: 'Lista giocatori aggiornata (anteprima UI).',
+      btnSwitchLocal: 'Gioca in locale (stesso dispositivo)',
       usersTitleFirst: 'Benvenuti! Create i giocatori',
       usersTitleManage: 'Gestione Giocatori',
       usersDesc: 'Inserisci almeno 2 giocatori per iniziare a sfidarvi. Verranno salvati sul dispositivo.',
@@ -965,6 +1190,19 @@
       navPlay: 'Play',
       navStats: 'Leaderboard',
       ssoGreetingPrefix: '👋 Hi',
+      onlineTitle: 'Online Players',
+      onlineDesc: 'Pick an online player to challenge in real time.',
+      onlineCount: (n) => `${n} online`,
+      onlineMeStatus: 'You • Online',
+      onlineStatusAvailable: 'Available',
+      onlineStatusInGame: 'In a match',
+      onlineChallengeBtn: 'Challenge',
+      onlineBusyBtn: 'Busy',
+      onlineEmpty: 'No other players online right now.',
+      onlineDemoNote: 'UI preview — Firebase presence backend coming soon.',
+      onlineChallengePlaceholder: (name) => `Challenge request to @${name} ready (Firebase backend to be connected).`,
+      onlineRefreshPlaceholder: 'Players list refreshed (UI preview).',
+      btnSwitchLocal: 'Play locally (same device)',
       usersTitleFirst: 'Welcome! Create players',
       usersTitleManage: 'Manage Players',
       usersDesc: 'Add at least 2 players to start challenging each other. Saved locally on this device.',
@@ -1036,6 +1274,19 @@
       navPlay: 'Παιχνίδι',
       navStats: 'Κατάταξη',
       ssoGreetingPrefix: '👋 Γεια σου',
+      onlineTitle: 'Παίκτες Online',
+      onlineDesc: 'Επίλεξε έναν παίκτη online για πρόκληση σε πραγματικό χρόνο.',
+      onlineCount: (n) => `${n} online`,
+      onlineMeStatus: 'Εσύ • Online',
+      onlineStatusAvailable: 'Διαθέσιμος',
+      onlineStatusInGame: 'Σε παιχνίδι',
+      onlineChallengeBtn: 'Πρόκληση',
+      onlineBusyBtn: 'Απασχολημένος',
+      onlineEmpty: 'Δεν υπάρχουν άλλοι παίκτες online αυτή τη στιγμή.',
+      onlineDemoNote: 'Προεπισκόπηση UI — το Firebase backend θα προστεθεί σύντομα.',
+      onlineChallengePlaceholder: (name) => `Η πρόκληση προς @${name} είναι έτοιμη (θα συνδεθεί με Firebase).`,
+      onlineRefreshPlaceholder: 'Η λίστα παικτών ανανεώθηκε (προεπισκόπηση UI).',
+      btnSwitchLocal: 'Παιχνίδι τοπικά (ίδια συσκευή)',
       usersTitleFirst: 'Καλώς ήρθατε! Δημιουργήστε παίκτες',
       usersTitleManage: 'Διαχείριση Παικτών',
       usersDesc: 'Προσθέστε τουλάχιστον 2 παίκτες για να ξεκινήσετε. Αποθηκεύονται στη συσκευή.',
@@ -1111,6 +1362,13 @@
   ];
   const SESSION_SSO_USER_KEY = 'impiccato_sso_user_v1';
 
+  // Dati segnaposto solo per la UI: verranno sostituiti dal listener Firebase RTDB (appData/impiccato/presence)
+  const MOCK_ONLINE_PLAYERS = [
+    { uId: 'mock-1', username: 'dav', status: 'available' },
+    { uId: 'mock-2', username: 'flo', status: 'available' },
+    { uId: 'mock-3', username: 'ale', status: 'in_game' }
+  ];
+
   let currentLang = 'it';
   let users = [];
   let history = [];
@@ -1118,6 +1376,9 @@
   let timerIntervalId = null;
   let ssoUser = null;
   let ssoAuthHandled = false;
+  let preferLocalMode = false;
+  let onlinePlayers = [...MOCK_ONLINE_PLAYERS];
+  let onlineFeedbackTimeoutId = null;
 
   // Stato partita corrente
   let gameState = {
@@ -1209,10 +1470,139 @@
           // ignora errori sessionStorage
         }
         renderSsoGreeting();
+        onSsoUserAuthenticated();
       }
     } catch (error) {
       console.error('Errore nel recupero del profilo utente da Firebase:', error);
       ssoAuthHandled = false;
+    }
+  }
+
+  function isSsoAuthenticated() {
+    return Boolean(ssoUser && ssoUser.username);
+  }
+
+  function onSsoUserAuthenticated() {
+    if (!isSsoAuthenticated()) return;
+    preferLocalMode = false;
+    renderOnlineLobby();
+    // Se l'utente era sulla schermata di creazione giocatori o setup iniziale, passa subito alla lobby online
+    const isInActiveGame = !document.getElementById('view-game').classList.contains('hidden');
+    const isInStats = !document.getElementById('view-stats').classList.contains('hidden');
+    if (!isInActiveGame && !isInStats) {
+      showView('online');
+    }
+  }
+
+  function renderOnlineLobby() {
+    const t = I18N[currentLang];
+    const meCard = document.getElementById('online-me-card');
+    const meAvatar = document.getElementById('online-me-avatar');
+    const meName = document.getElementById('online-me-name');
+    const listEl = document.getElementById('online-players-list');
+    const countText = document.getElementById('online-count-text');
+
+    if (isSsoAuthenticated()) {
+      meAvatar.textContent = ssoUser.username.charAt(0).toUpperCase();
+      meName.textContent = `@${ssoUser.username}`;
+      meCard.classList.remove('hidden');
+    } else {
+      meCard.classList.add('hidden');
+    }
+
+    // Esclude se stessi dalla lista sfidanti (quando arriveranno i dati reali da Firebase)
+    const others = onlinePlayers.filter(
+      p => !ssoUser || (p.uId !== ssoUser.uId && p.username !== ssoUser.username)
+    );
+
+    const totalOnline = others.length + (isSsoAuthenticated() ? 1 : 0);
+    countText.textContent = t.onlineCount(totalOnline);
+
+    listEl.textContent = '';
+    if (others.length === 0) {
+      const emptyEl = document.createElement('div');
+      emptyEl.className = 'online-empty';
+      emptyEl.textContent = t.onlineEmpty;
+      listEl.appendChild(emptyEl);
+      return;
+    }
+
+    others.forEach(player => {
+      const isBusy = player.status === 'in_game';
+      const row = document.createElement('div');
+      row.className = 'online-player-row';
+
+      const info = document.createElement('div');
+      info.className = 'online-player-info';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'online-avatar';
+      avatar.textContent = (player.username || '?').charAt(0).toUpperCase();
+
+      const meta = document.createElement('div');
+      meta.className = 'online-player-meta';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'online-player-name';
+      nameEl.textContent = `@${player.username}`;
+
+      const statusEl = document.createElement('span');
+      statusEl.className = 'online-player-status';
+
+      const dot = document.createElement('span');
+      dot.className = `status-dot ${isBusy ? 'busy' : ''}`.trim();
+
+      const statusLabel = document.createElement('span');
+      statusLabel.textContent = isBusy ? t.onlineStatusInGame : t.onlineStatusAvailable;
+
+      statusEl.append(dot, statusLabel);
+      meta.append(nameEl, statusEl);
+      info.append(avatar, meta);
+
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = `btn btn-challenge ${isBusy ? 'btn-secondary' : 'btn-primary'}`;
+      actionBtn.disabled = isBusy;
+      actionBtn.textContent = isBusy ? t.onlineBusyBtn : t.onlineChallengeBtn;
+      if (!isBusy) {
+        actionBtn.onclick = () => challengeOnlinePlayer(player);
+      }
+
+      row.append(info, actionBtn);
+      listEl.appendChild(row);
+    });
+  }
+
+  function showOnlineFeedback(message) {
+    const el = document.getElementById('online-feedback');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove('hidden');
+    if (onlineFeedbackTimeoutId) clearTimeout(onlineFeedbackTimeoutId);
+    onlineFeedbackTimeoutId = setTimeout(() => {
+      el.classList.add('hidden');
+    }, 3500);
+  }
+
+  function challengeOnlinePlayer(player) {
+    // TODO: implementare creazione sfida su Firebase Realtime Database
+    const t = I18N[currentLang];
+    showOnlineFeedback(t.onlineChallengePlaceholder(player.username));
+  }
+
+  function refreshOnlinePlayers() {
+    // TODO: collegare lettura / listener real-time presenze da Firebase RTDB
+    renderOnlineLobby();
+    showOnlineFeedback(I18N[currentLang].onlineRefreshPlaceholder);
+  }
+
+  function switchToLocalMode() {
+    preferLocalMode = true;
+    if (users.length < 2) {
+      openUserManager(true);
+    } else {
+      populatePlayerSelects();
+      showView('setup');
     }
   }
 
@@ -1252,7 +1642,10 @@
 
     document.addEventListener('keydown', handlePhysicalKeydown);
 
-    if (users.length < 2) {
+    if (isSsoAuthenticated() && !preferLocalMode) {
+      renderOnlineLobby();
+      showView('online');
+    } else if (users.length < 2) {
       openUserManager(true);
     } else {
       populatePlayerSelects();
@@ -1321,6 +1714,13 @@
     document.getElementById('nav-stats').textContent = t.navStats;
     renderSsoGreeting();
 
+    document.getElementById('online-title').textContent = t.onlineTitle;
+    document.getElementById('online-desc').textContent = t.onlineDesc;
+    document.getElementById('online-me-status').textContent = t.onlineMeStatus;
+    document.getElementById('online-demo-note').textContent = t.onlineDemoNote;
+    document.getElementById('btn-switch-local').textContent = t.btnSwitchLocal;
+    renderOnlineLobby();
+
     document.getElementById('users-title').textContent = isFirstUserSetup ? t.usersTitleFirst : t.usersTitleManage;
     document.getElementById('users-desc').textContent = t.usersDesc;
     document.getElementById('users-longpress-hint').textContent = t.usersLongPressHint;
@@ -1382,21 +1782,27 @@
     }
 
     if (viewName === 'setup') {
-      if (users.length < 2) {
+      if (isSsoAuthenticated() && !preferLocalMode) {
+        viewName = 'online';
+      } else if (users.length < 2) {
         openUserManager(true);
         return;
+      } else {
+        populatePlayerSelects();
       }
-      populatePlayerSelects();
     }
 
-    ['users', 'setup', 'game', 'stats'].forEach(v => {
+    ['online', 'users', 'setup', 'game', 'stats'].forEach(v => {
       document.getElementById(`view-${v}`).classList.add('hidden');
     });
     document.getElementById(`view-${viewName}`).classList.remove('hidden');
 
-    document.getElementById('nav-play').classList.toggle('active', viewName === 'setup' || viewName === 'game');
+    document.getElementById('nav-play').classList.toggle('active', viewName === 'online' || viewName === 'setup' || viewName === 'game');
     document.getElementById('nav-stats').classList.toggle('active', viewName === 'stats');
 
+    if (viewName === 'online') {
+      renderOnlineLobby();
+    }
     if (viewName === 'stats') {
       renderStats();
     }
